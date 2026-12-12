@@ -213,11 +213,10 @@
             </button>
             <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-2 z-50">
               <div class="px-2 py-1">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🛡️ Test chốt buổi</div>
-                <div id="gateModeMenuBtns" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
-                  <button onclick="setGateMode('strict')" data-gate-mode="strict" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">⚡ Nghiêm túc</button>
-                  <button onclick="setGateMode('hardcore')" data-gate-mode="hardcore" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">💀 Địa ngục</button>
-                  <button onclick="setGateMode('off')" data-gate-mode="off" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">🔓 Tắt</button>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🛡️ Cấp độ Test chốt buổi</div>
+                <div id="gateModeMenuBtns" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+                  <button onclick="setGateMode('strict')" data-gate-mode="strict" class="gate-mode-btn py-1.5 px-2 rounded-lg transition">⚡ Nghiêm túc</button>
+                  <button onclick="setGateMode('hardcore')" data-gate-mode="hardcore" class="gate-mode-btn py-1.5 px-2 rounded-lg transition">💀 Địa ngục</button>
                 </div>
               </div>
               <div class="my-1.5 border-t border-slate-100 dark:border-slate-800"></div>
@@ -604,7 +603,7 @@
     const STORAGE_KEYS = {
       completedDays: 'lang_nb_completed_days', // { [lessonId]: { completedAt: ISOString } }
       makeupDays: 'lang_nb_makeup_days',       // { [lessonId]: { markedAt: ISOString, lang } }
-      gateMode: 'lang_nb_gate_mode',           // 'strict' | 'hardcore' | 'off'
+      gateMode: 'lang_nb_gate_mode',           // 'strict' | 'hardcore'
       mastered: 'lang_nb_mastered',            // { [vocabKey]: true }
       examHistory: 'lang_nb_exam_history',
       examDrafts: 'lang_nb_exam_drafts_v2',
@@ -638,7 +637,7 @@
       selectedDate: getLocalISODate(),
       completedDays: safeLoadJSON(STORAGE_KEYS.completedDays, {}),
       makeupDays: safeLoadJSON(STORAGE_KEYS.makeupDays, {}),
-      gateMode: localStorage.getItem(STORAGE_KEYS.gateMode) || 'strict',
+      gateMode: localStorage.getItem(STORAGE_KEYS.gateMode) === 'hardcore' ? 'hardcore' : 'strict',
       gateTest: null,
       gateCooldowns: {},
       mastered: safeLoadJSON(STORAGE_KEYS.mastered, {}),
@@ -1037,42 +1036,31 @@
     function getCompletionBtnLabel(isDone, isMakeup) {
       if (isDone) return '✅ Đã xong';
       if (state.gateMode === 'hardcore') return isMakeup ? '💀 Thi bù' : '💀 Thi qua buổi';
-      if (state.gateMode === 'strict') return isMakeup ? '🔥 Thi bù' : '🔥 Thi qua buổi';
-      return isMakeup ? '✓ Học bù' : '✓ Xong';
+      return isMakeup ? '🔥 Thi bù' : '🔥 Thi qua buổi';
     }
 
     function handleLessonCompleteAction(lessonId, lang) {
       const isDone = Boolean(state.completedDays[lessonId]);
       if (isDone) {
-        if (state.gateMode === 'off') {
-          toggleDayCompleted(lessonId, lang);
-        } else {
-          openConfirmModal(
-            'Gỡ dấu hoàn thành',
-            'Buổi học này đã vượt qua kiểm tra. Bạn chắc chắn muốn gỡ dấu hoàn thành để học/thi lại?',
-            () => toggleDayCompleted(lessonId, lang)
-          );
-        }
+        openConfirmModal(
+          'Gỡ dấu hoàn thành',
+          'Buổi học này đã vượt qua kiểm tra. Bạn chắc chắn muốn gỡ dấu hoàn thành để học/thi lại?',
+          () => toggleDayCompleted(lessonId, lang)
+        );
         return;
       }
-
-      if (state.gateMode === 'off') {
-        toggleDayCompleted(lessonId, lang);
-      } else {
-        openGateTest(lessonId, lang);
-      }
+      openGateTest(lessonId, lang);
     }
 
     function setGateMode(mode) {
-      if (!['strict', 'hardcore', 'off'].includes(mode)) return;
+      if (!['strict', 'hardcore'].includes(mode)) return;
       state.gateMode = mode;
       try { localStorage.setItem(STORAGE_KEYS.gateMode, mode); } catch (e) {}
       renderGateModeMenu();
       renderAll();
       const labels = {
-        strict: '⚡ Đã bật Test chốt buổi: Mức 1 (Nghiêm túc)',
-        hardcore: '💀 Đã bật Test chốt buổi: Mức 2 (Địa ngục)',
-        off: '🔓 Đã tắt cổng Test (cho phép tích trực tiếp)'
+        strict: '⚡ Đã chọn cấp độ Test: Mức 1 (Nghiêm túc)',
+        hardcore: '💀 Đã chọn cấp độ Test: Mức 2 (Địa ngục)'
       };
       showToast(labels[mode], 'info');
     }
@@ -1081,13 +1069,11 @@
       document.querySelectorAll('.gate-mode-btn').forEach(btn => {
         const m = btn.dataset.gateMode;
         const active = m === state.gateMode;
-        btn.className = `gate-mode-btn py-1.5 px-1 rounded-lg transition ${
+        btn.className = `gate-mode-btn py-1.5 px-2 rounded-lg transition ${
           active
             ? (m === 'hardcore'
                 ? 'bg-rose-600 text-white shadow-sm'
-                : m === 'strict'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm')
+                : 'bg-indigo-600 text-white shadow-sm')
             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
         }`;
       });
@@ -2708,7 +2694,7 @@
                 safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
               }
               if (data[STORAGE_KEYS.gateMode]) {
-                state.gateMode = data[STORAGE_KEYS.gateMode];
+                state.gateMode = data[STORAGE_KEYS.gateMode] === 'hardcore' ? 'hardcore' : 'strict';
                 try { localStorage.setItem(STORAGE_KEYS.gateMode, state.gateMode); } catch (err) {}
                 renderGateModeMenu();
               }
@@ -3000,15 +2986,7 @@
 
     function switchGateBriefMode(mode) {
       const gt = state.gateTest;
-      if (!gt || gt.phase !== 'briefing') return;
-      if (mode === 'off') {
-        setGateMode('off');
-        const lid = gt.lesson.id;
-        const lng = gt.lang;
-        closeGateTest();
-        toggleDayCompleted(lid, lng);
-        return;
-      }
+      if (!gt || gt.phase !== 'briefing' || !['strict', 'hardcore'].includes(mode)) return;
       state.gateMode = mode;
       try { localStorage.setItem(STORAGE_KEYS.gateMode, mode); } catch (e) {}
       renderGateModeMenu();
@@ -3280,11 +3258,10 @@
             </div>
 
             <div>
-              <div class="text-xs font-bold text-slate-500 mb-1.5">Chọn cấp độ kiểm tra:</div>
-              <div class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
-                <button onclick="switchGateBriefMode('strict')" class="py-2 px-2 rounded-xl transition ${gt.mode === 'strict' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">⚡ Mức 1: Nghiêm túc</button>
-                <button onclick="switchGateBriefMode('hardcore')" class="py-2 px-2 rounded-xl transition ${gt.mode === 'hardcore' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">💀 Mức 2: Địa ngục</button>
-                <button onclick="switchGateBriefMode('off')" class="py-2 px-2 rounded-xl transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700">🔓 Tắt (Tích thẳng)</button>
+              <div class="text-xs font-bold text-slate-500 mb-1.5">Chọn cấp độ kiểm tra (Bắt buộc vượt qua để chốt buổi):</div>
+              <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                <button onclick="switchGateBriefMode('strict')" class="py-2 px-3 rounded-xl transition ${gt.mode === 'strict' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">⚡ Mức 1: Nghiêm túc</button>
+                <button onclick="switchGateBriefMode('hardcore')" class="py-2 px-3 rounded-xl transition ${gt.mode === 'hardcore' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">💀 Mức 2: Địa ngục</button>
               </div>
             </div>
 
