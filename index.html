@@ -220,6 +220,10 @@
                 </div>
               </div>
               <div class="my-1.5 border-t border-slate-100 dark:border-slate-800"></div>
+              <button onclick="closeDataMenu(); openVoiceSettingsModal()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2"><span>🎙️</span><span>Giọng đọc & Tốc độ</span></span>
+                <span id="voiceRateMenuBadge" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">0.9x</span>
+              </button>
               <button onclick="toggleTheme()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                 <span class="flex items-center gap-2"><span id="themeIcon">🌙</span><span id="themeMenuLabel">Giao diện Tối</span></span>
               </button>
@@ -423,6 +427,9 @@
             <button onclick="shuffleReviewDeck()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium transition">
               🔀 Trộn thẻ
             </button>
+            <button onclick="openVoiceSettingsModal()" title="Chỉnh giọng đọc & tốc độ" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-medium transition">
+              🎙️ Giọng
+            </button>
           </div>
         </div>
 
@@ -497,6 +504,15 @@
        ===================================================================== -->
   <div id="gateTestModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
     <div id="gateTestCard" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 max-w-2xl w-full p-5 sm:p-6 shadow-2xl my-auto">
+      <!-- Render bằng JS -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       VOICE & SPEED SETTINGS MODAL (CHỈNH GIỌNG NÓI & TỐC ĐỘ ĐỌC)
+       ===================================================================== -->
+  <div id="voiceSettingsModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div id="voiceSettingsCard" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 max-w-xl w-full p-5 sm:p-6 shadow-2xl my-auto">
       <!-- Render bằng JS -->
     </div>
   </div>
@@ -604,6 +620,7 @@
       completedDays: 'lang_nb_completed_days', // { [lessonId]: { completedAt: ISOString } }
       makeupDays: 'lang_nb_makeup_days',       // { [lessonId]: { markedAt: ISOString, lang } }
       gateMode: 'lang_nb_gate_mode',           // 'strict' | 'hardcore'
+      voicePrefs: 'lang_nb_voice_prefs',       // { rate: 0.9, voices: { kr, zh, en, ja } }
       mastered: 'lang_nb_mastered',            // { [vocabKey]: true }
       examHistory: 'lang_nb_exam_history',
       examDrafts: 'lang_nb_exam_drafts_v2',
@@ -638,6 +655,7 @@
       completedDays: safeLoadJSON(STORAGE_KEYS.completedDays, {}),
       makeupDays: safeLoadJSON(STORAGE_KEYS.makeupDays, {}),
       gateMode: localStorage.getItem(STORAGE_KEYS.gateMode) === 'hardcore' ? 'hardcore' : 'strict',
+      voicePrefs: safeLoadJSON(STORAGE_KEYS.voicePrefs, { rate: 0.9, voices: { kr: '', zh: '', en: '', ja: '' } }),
       gateTest: null,
       gateCooldowns: {},
       mastered: safeLoadJSON(STORAGE_KEYS.mastered, {}),
@@ -1700,6 +1718,8 @@
             ${lesson.vocab.map((v, idx) => {
               const vKey = getVocabKey(lang, lesson.id, v, idx);
               const isMastered = Boolean(state.mastered[vKey]);
+              const wordSpkId = registerSpeech(v.word, lang);
+              const exSpkId = v.example ? registerSpeech(v.example, lang) : null;
               return `
                 <div onclick="toggleVocabMastered('${vKey}')" class="cursor-pointer p-3 rounded-xl border transition ${
                   isMastered
@@ -1707,18 +1727,26 @@
                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'
                 }">
                   <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="font-extrabold text-base text-slate-900 dark:text-white">${escapeHTML(v.word)}</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-extrabold text-base text-slate-900 dark:text-white">${escapeHTML(v.word)}</span>
+                        <button onclick="event.stopPropagation(); speakRegistered(${wordSpkId})" title="Nghe phát âm từ này" class="shrink-0 w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs flex items-center justify-center transition">🔊</button>
+                      </div>
                       ${v.reading ? `<div class="text-xs font-medium text-indigo-600 dark:text-indigo-400">${escapeHTML(v.reading)}</div>` : ''}
                     </div>
-                    <span class="text-xs px-1.5 py-0.5 rounded-md font-semibold ${
+                    <span class="text-xs px-1.5 py-0.5 rounded-md font-semibold shrink-0 ${
                       isMastered ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
                     }">
                       ${isMastered ? '✓ Thuộc' : 'Chưa'}
                     </span>
                   </div>
                   <div class="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-1.5">${escapeHTML(v.meaning || '')}</div>
-                  ${v.example ? `<div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 italic">${escapeHTML(v.example)}</div>` : ''}
+                  ${v.example ? `
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 italic flex items-start justify-between gap-2">
+                      <span class="flex-1">${escapeHTML(v.example)}</span>
+                      <button onclick="event.stopPropagation(); speakRegistered(${exSpkId})" title="Nghe câu ví dụ" class="shrink-0 w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs not-italic flex items-center justify-center transition">🔊</button>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
@@ -1727,12 +1755,20 @@
       } else if (activeSub === 'grammar') {
         panelHtml = `
           <ul class="space-y-2">
-            ${lesson.grammar.map(g => `
-              <li class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-700 dark:text-slate-200 flex items-start gap-2">
-                <span class="text-indigo-500 font-bold">•</span>
-                <span>${escapeHTML(typeof g === 'string' ? g : (g.point || g.title || JSON.stringify(g)))}</span>
-              </li>
-            `).join('')}
+            ${lesson.grammar.map(g => {
+              const gText = typeof g === 'string' ? g : (g.point || g.title || JSON.stringify(g));
+              const targetSpk = extractTargetSpeech(gText, lang);
+              const gSpkId = targetSpk ? registerSpeech(targetSpk, lang) : null;
+              return `
+                <li class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-700 dark:text-slate-200 flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2">
+                    <span class="text-indigo-500 font-bold">•</span>
+                    <span>${escapeHTML(gText)}</span>
+                  </div>
+                  ${gSpkId !== null ? `<button onclick="speakRegistered(${gSpkId})" title="Nghe mẫu câu" class="shrink-0 w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs flex items-center justify-center transition">🔊</button>` : ''}
+                </li>
+              `;
+            }).join('')}
           </ul>
         `;
       } else if (activeSub === 'practice') {
@@ -1741,18 +1777,28 @@
             ${lesson.practice.map((p, idx) => {
               const btnId = `pbtn-${lesson.id}-${idx}`;
               const ansId = `pans-${lesson.id}-${idx}`;
+              const qText = p.q || p.question || '';
+              const aText = p.a || p.answer || '';
+              const qTarget = extractTargetSpeech(qText, lang);
+              const aTarget = extractTargetSpeech(aText, lang);
+              const qSpkId = qTarget ? registerSpeech(qTarget, lang) : null;
+              const aSpkId = aTarget ? registerSpeech(aTarget, lang) : null;
               return `
                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100">
-                      <span class="font-bold text-indigo-600 dark:text-indigo-400">Câu ${idx + 1}:</span> ${escapeHTML(p.q || p.question || '')}
+                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100 flex-1">
+                      <span class="font-bold text-indigo-600 dark:text-indigo-400">Câu ${idx + 1}:</span> ${escapeHTML(qText)}
                     </p>
-                    <button id="${btnId}" onclick="togglePracticeAnswer('${btnId}', '${ansId}')" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 transition">
-                      👁️ Xem đáp án
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${qSpkId !== null ? `<button onclick="speakRegistered(${qSpkId})" title="Nghe câu hỏi" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs flex items-center justify-center transition">🔊</button>` : ''}
+                      <button id="${btnId}" onclick="togglePracticeAnswer('${btnId}', '${ansId}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 transition">
+                        👁️ Xem đáp án
+                      </button>
+                    </div>
                   </div>
-                  <div id="${ansId}" class="hidden mt-2.5 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-200 font-medium">
-                    💡 ${escapeHTML(p.a || p.answer || '')}
+                  <div id="${ansId}" class="hidden mt-2.5 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-900 dark:text-emerald-200 font-medium flex items-start justify-between gap-2">
+                    <span>💡 ${escapeHTML(aText)}</span>
+                    ${aSpkId !== null ? `<button onclick="speakRegistered(${aSpkId})" title="Nghe đáp án" class="shrink-0 w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-xs flex items-center justify-center transition">🔊</button>` : ''}
                   </div>
                 </div>
               `;
@@ -1772,14 +1818,28 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                ${lesson.matrix4.map(row => `
-                  <tr>
-                    <td class="px-3 py-2 font-medium text-rose-700 dark:text-rose-300">${escapeHTML(row.kr || '—')}</td>
-                    <td class="px-3 py-2 font-medium text-amber-700 dark:text-amber-300">${escapeHTML(row.zh || '—')}</td>
-                    <td class="px-3 py-2 font-medium text-blue-700 dark:text-blue-300">${escapeHTML(row.en || '—')}</td>
-                    <td class="px-3 py-2 font-medium text-violet-700 dark:text-violet-300">${escapeHTML(row.ja || '—')}</td>
-                  </tr>
-                `).join('')}
+                ${lesson.matrix4.map(row => {
+                  const krId = row.kr ? registerSpeech(row.kr, 'kr') : null;
+                  const zhId = row.zh ? registerSpeech(row.zh, 'zh') : null;
+                  const enId = row.en ? registerSpeech(row.en, 'en') : null;
+                  const jaId = row.ja ? registerSpeech(row.ja, 'ja') : null;
+                  return `
+                    <tr>
+                      <td class="px-3 py-2 font-medium text-rose-700 dark:text-rose-300">
+                        <div class="flex items-center justify-between gap-1.5"><span>${escapeHTML(row.kr || '—')}</span>${krId !== null ? `<button onclick="speakRegistered(${krId})" class="shrink-0 opacity-70 hover:opacity-100 text-xs">🔊</button>` : ''}</div>
+                      </td>
+                      <td class="px-3 py-2 font-medium text-amber-700 dark:text-amber-300">
+                        <div class="flex items-center justify-between gap-1.5"><span>${escapeHTML(row.zh || '—')}</span>${zhId !== null ? `<button onclick="speakRegistered(${zhId})" class="shrink-0 opacity-70 hover:opacity-100 text-xs">🔊</button>` : ''}</div>
+                      </td>
+                      <td class="px-3 py-2 font-medium text-blue-700 dark:text-blue-300">
+                        <div class="flex items-center justify-between gap-1.5"><span>${escapeHTML(row.en || '—')}</span>${enId !== null ? `<button onclick="speakRegistered(${enId})" class="shrink-0 opacity-70 hover:opacity-100 text-xs">🔊</button>` : ''}</div>
+                      </td>
+                      <td class="px-3 py-2 font-medium text-violet-700 dark:text-violet-300">
+                        <div class="flex items-center justify-between gap-1.5"><span>${escapeHTML(row.ja || '—')}</span>${jaId !== null ? `<button onclick="speakRegistered(${jaId})" class="shrink-0 opacity-70 hover:opacity-100 text-xs">🔊</button>` : ''}</div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -1952,6 +2012,8 @@
       const card = state.reviewDeck[state.reviewIndex];
       const cfg = LANG_CONFIG[card.lang];
       const isMastered = Boolean(state.mastered[card.vKey]);
+      const fcWordSpk = registerSpeech(card.word, card.lang);
+      const fcExSpk = card.example ? registerSpeech(card.example, card.lang) : null;
 
       stage.innerHTML = `
         <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
@@ -1966,10 +2028,17 @@
             <span class="text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Mặt trước (Bấm để lật)</span>
             <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">${escapeHTML(card.word)}</div>
             ${card.reading ? `<div class="mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">${escapeHTML(card.reading)}</div>` : ''}
+            <button onclick="event.stopPropagation(); speakRegistered(${fcWordSpk})" class="mt-4 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 shadow-sm transition">
+              🔊 Nghe phát âm (${state.voicePrefs.rate || 0.9}x)
+            </button>
           ` : `
             <span class="text-xs uppercase tracking-wider font-bold text-indigo-500 mb-2">Nghĩa & Ví dụ</span>
             <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">${escapeHTML(card.meaning || '')}</div>
             ${card.example ? `<p class="mt-3 text-sm text-slate-600 dark:text-slate-300 italic max-w-md">"${escapeHTML(card.example)}"</p>` : ''}
+            <div class="mt-4 flex flex-wrap justify-center gap-2">
+              <button onclick="event.stopPropagation(); speakRegistered(${fcWordSpk})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">🔊 Nghe từ</button>
+              ${fcExSpk !== null ? `<button onclick="event.stopPropagation(); speakRegistered(${fcExSpk})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">🔊 Nghe câu ví dụ</button>` : ''}
+            </div>
           `}
         </div>
 
@@ -2019,16 +2088,269 @@
       return [h, m, r].map(v => String(v).padStart(2, '0')).join(':');
     }
 
-    function speakStudyAudio(text, lang, rate = 1.0) {
+    const BRANCH_SPEECH_LANG = { kr: 'ko-KR', zh: 'zh-CN', en: 'en-US', ja: 'ja-JP' };
+    const VOICE_SAMPLES = {
+      kr: '안녕하세요. 오늘도 한국어를 또박또박 연습합시다.',
+      zh: '你好，今天我们一起认真学习汉语吧。',
+      en: 'Hello, let us practice clear English pronunciation today.',
+      ja: 'こんにちは。今日も日本語の勉強を頑張りましょう。'
+    };
+
+    window.__speechRegistry = [];
+    function registerSpeech(text, branchKey) {
+      if (window.__speechRegistry.length > 600) window.__speechRegistry = [];
+      const idx = window.__speechRegistry.length;
+      window.__speechRegistry.push({ text: String(text || ''), branchKey: branchKey || 'en' });
+      return idx;
+    }
+
+    function speakRegistered(idx) {
+      const entry = window.__speechRegistry && window.__speechRegistry[idx];
+      if (!entry) return;
+      speakByBranch(entry.branchKey, entry.text, 1.0);
+    }
+
+    function resolveBranchFromBcp47(langStr) {
+      const s = String(langStr || '').toLowerCase();
+      if (s.startsWith('ko') || s === 'kr') return 'kr';
+      if (s.startsWith('zh')) return 'zh';
+      if (s.startsWith('ja')) return 'ja';
+      return 'en';
+    }
+
+    function cleanSpeechText(raw) {
+      return String(raw || '')
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/（[^）]*）/g, ' ')
+        .replace(/_+/g, ', ')
+        .replace(/\s*\/\s*/g, ', ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function extractTargetSpeech(text, branchKey) {
+      const raw = String(text || '');
+      if (!raw.trim()) return '';
+      if (branchKey === 'kr') {
+        const m = raw.match(/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F][\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\s0-9.,!?~·-]*/g);
+        return m ? m.join(', ').trim() : '';
+      }
+      if (branchKey === 'zh') {
+        const m = raw.match(/[\u4E00-\u9FFF][\u4E00-\u9FFF\s0-9，。！？、·]*/g);
+        return m ? m.join('，').trim() : '';
+      }
+      if (branchKey === 'ja') {
+        const m = raw.match(/[\u3040-\u30FF\u4E00-\u9FFF][\u3040-\u30FF\u4E00-\u9FFF\s0-9、。！？〜・]*/g);
+        return m ? m.join('、').trim() : '';
+      }
+      if (branchKey === 'en') {
+        const quoted = raw.match(/['"“]([^'"”]{4,})['"”]/g);
+        if (quoted) return quoted.map(s => s.replace(/^['"“]|['"”]$/g, '')).join('. ');
+        const ascii = raw.match(/[A-Za-z][A-Za-z0-9\s,'’\-.;!?]{5,}/g);
+        return ascii ? ascii.filter(s => !/^(Part|TOEIC|VD|S&W|L&R)\b/i.test(s.trim())).join('. ').trim() : '';
+      }
+      return '';
+    }
+
+    function scoreVoice(v, targetBcp47) {
+      const name = (v.name || '').toLowerCase();
+      const vLang = (v.lang || '').toLowerCase().replace('_', '-');
+      const target = targetBcp47.toLowerCase();
+      let score = 0;
+
+      // Ưu tiên cao nhất các giọng tự nhiên / neural / Google / Enhanced / Siri
+      if (/(natural|neural|online|enhanced|premium|siri|google)/i.test(name)) score += 120;
+      if (/(yuna|sora|tingting|meijia|sinji|samantha|ava|allison|daniel|karen|kyoko|o-ren|hattori|nanami|keita)/i.test(name)) score += 45;
+      // Tránh các giọng robotic / novelty cũ của macOS
+      if (/(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|kathy|ralph|fred|junior|princess)/i.test(name)) score -= 120;
+
+      if (vLang === target) score += 25;
+      else if (vLang.startsWith(target.slice(0, 2))) score += 10;
+
+      if (!v.localService) score += 8;
+      if (v.default) score += 3;
+      return score;
+    }
+
+    function getRankedVoicesForBranch(branchKey) {
+      if (!('speechSynthesis' in window)) return [];
+      const bcp = BRANCH_SPEECH_LANG[branchKey] || 'en-US';
+      const prefix = bcp.slice(0, 2).toLowerCase();
+      const all = window.speechSynthesis.getVoices() || [];
+      return all
+        .filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(prefix))
+        .sort((a, b) => scoreVoice(b, bcp) - scoreVoice(a, bcp));
+    }
+
+    function pickBestVoiceForBranch(branchKey) {
+      const ranked = getRankedVoicesForBranch(branchKey);
+      if (!ranked.length) return null;
+      const savedName = state.voicePrefs && state.voicePrefs.voices && state.voicePrefs.voices[branchKey];
+      if (savedName) {
+        const matched = ranked.find(v => v.name === savedName);
+        if (matched) return matched;
+      }
+      return ranked[0];
+    }
+
+    function speakByBranch(branchKey, rawText, rateMultiplier = 1.0) {
+      const cleaned = cleanSpeechText(rawText);
+      if (!cleaned) return;
       if (!('speechSynthesis' in window)) {
-        showToast('Trình duyệt không hỗ trợ đọc giọng nói.', 'error');
+        showToast('Trình duyệt hiện tại không hỗ trợ đọc giọng nói.', 'error');
         return;
       }
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || 'en-US';
-      u.rate = rate;
-      window.speechSynthesis.speak(u);
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(cleaned);
+        const bcp = BRANCH_SPEECH_LANG[branchKey] || 'en-US';
+        u.lang = bcp;
+        const voice = pickBestVoiceForBranch(branchKey);
+        if (voice) {
+          u.voice = voice;
+          u.lang = voice.lang || bcp;
+        }
+        const baseRate = Number(state.voicePrefs && state.voicePrefs.rate) || 0.9;
+        u.rate = Math.min(1.6, Math.max(0.5, Number((baseRate * rateMultiplier).toFixed(2))));
+        u.pitch = 1.0;
+        u.volume = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        showToast('Không thể phát âm thanh trên trình duyệt này.', 'error');
+      }
+    }
+
+    function speakStudyAudio(text, lang, rate = 1.0) {
+      const branchKey = resolveBranchFromBcp47(lang);
+      speakByBranch(branchKey, text, rate);
+    }
+
+    function updateVoiceMenuBadge() {
+      const b = document.getElementById('voiceRateMenuBadge');
+      if (b) b.textContent = `${state.voicePrefs.rate || 0.9}x`;
+    }
+
+    function saveVoicePrefs() {
+      safeSaveJSON(STORAGE_KEYS.voicePrefs, state.voicePrefs);
+      updateVoiceMenuBadge();
+      if (state.gateTest) renderGateTestModal();
+      if (state.mainTab === 'review') renderFlashcard();
+    }
+
+    function setVoiceRate(rateVal) {
+      const r = Math.min(1.5, Math.max(0.5, parseFloat(rateVal) || 0.9));
+      state.voicePrefs.rate = Number(r.toFixed(2));
+      saveVoicePrefs();
+      renderVoiceSettingsModal();
+    }
+
+    function setBranchVoice(branchKey, voiceName) {
+      if (!state.voicePrefs.voices) state.voicePrefs.voices = {};
+      state.voicePrefs.voices[branchKey] = voiceName || '';
+      saveVoicePrefs();
+    }
+
+    function resetBestVoices() {
+      state.voicePrefs = { rate: 0.9, voices: { kr: '', zh: '', en: '', ja: '' } };
+      saveVoicePrefs();
+      renderVoiceSettingsModal();
+      showToast('✨ Đã tự chọn giọng tự nhiên & tốc độ 0.9x tối ưu!', 'success');
+    }
+
+    function testSampleVoice(branchKey) {
+      speakByBranch(branchKey, VOICE_SAMPLES[branchKey], 1.0);
+    }
+
+    function openVoiceSettingsModal() {
+      const modal = document.getElementById('voiceSettingsModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderVoiceSettingsModal();
+    }
+
+    function closeVoiceSettingsModal() {
+      const modal = document.getElementById('voiceSettingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderVoiceSettingsModal() {
+      const card = document.getElementById('voiceSettingsCard');
+      const modal = document.getElementById('voiceSettingsModal');
+      if (!card || !modal || modal.classList.contains('hidden')) return;
+
+      const rate = Number(state.voicePrefs.rate) || 0.9;
+      const presets = [0.65, 0.8, 0.9, 1.0, 1.15];
+
+      const langRows = LANG_ORDER.map(l => {
+        const cfg = LANG_CONFIG[l];
+        const voices = getRankedVoicesForBranch(l);
+        const saved = (state.voicePrefs.voices && state.voicePrefs.voices[l]) || '';
+        const autoBest = voices[0] ? voices[0].name : 'Mặc định trình duyệt';
+
+        return `
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${cfg.flag} ${cfg.name}</span>
+              <button onclick="testSampleVoice('${l}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition">
+                🔊 Nghe thử
+              </button>
+            </div>
+            <select onchange="setBranchVoice('${l}', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+              <option value="" ${!saved ? 'selected' : ''}>✨ Tự động chọn hay nhất (${escapeHTML(autoBest)})</option>
+              ${voices.map(v => {
+                const isGood = scoreVoice(v, BRANCH_SPEECH_LANG[l]) >= 40;
+                return `<option value="${escapeHTML(v.name)}" ${saved === v.name ? 'selected' : ''}>${isGood ? '⭐ ' : ''}${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`;
+              }).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">🎙️ Giọng đọc & Tốc độ</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Áp dụng cho toàn bộ từ vựng, câu ví dụ, Flashcard, Bài kiểm tra & Đề thi.</p>
+            </div>
+            <button onclick="closeVoiceSettingsModal()" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✕</button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-bold text-indigo-900 dark:text-indigo-200">
+              <span>⚡ Tốc độ đọc chung</span>
+              <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400">${rate}x</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${presets.map(p => `
+                <button onclick="setVoiceRate(${p})" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                  Math.abs(rate - p) < 0.01
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                }">${p}x${p === 0.9 ? ' (Gợi ý)' : ''}</button>
+              `).join('')}
+            </div>
+            <input type="range" min="0.5" max="1.4" step="0.05" value="${rate}" oninput="setVoiceRate(this.value)" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+
+          <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${langRows}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button onclick="resetBestVoices()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+              ↺ Tự chọn giọng hay nhất
+            </button>
+            <button onclick="closeVoiceSettingsModal()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
+              Xong
+            </button>
+          </div>
+        </div>
+      `;
     }
 
     function stopStudyAudio() {
@@ -2651,6 +2973,7 @@
           [STORAGE_KEYS.completedDays]: state.completedDays,
           [STORAGE_KEYS.makeupDays]: state.makeupDays,
           [STORAGE_KEYS.gateMode]: state.gateMode,
+          [STORAGE_KEYS.voicePrefs]: state.voicePrefs,
           [STORAGE_KEYS.mastered]: state.mastered,
           [STORAGE_KEYS.examHistory]: safeLoadJSON(STORAGE_KEYS.examHistory, {}),
           [STORAGE_KEYS.examDrafts]: safeLoadJSON(STORAGE_KEYS.examDrafts, {}),
@@ -2697,6 +3020,10 @@
                 state.gateMode = data[STORAGE_KEYS.gateMode] === 'hardcore' ? 'hardcore' : 'strict';
                 try { localStorage.setItem(STORAGE_KEYS.gateMode, state.gateMode); } catch (err) {}
                 renderGateModeMenu();
+              }
+              if (data[STORAGE_KEYS.voicePrefs]) {
+                state.voicePrefs = data[STORAGE_KEYS.voicePrefs];
+                saveVoicePrefs();
               }
               if (data[STORAGE_KEYS.mastered]) {
                 state.mastered = data[STORAGE_KEYS.mastered];
@@ -3254,7 +3581,10 @@
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(gt.lesson.title)}</p>
               </div>
-              <button onclick="closeGateTest()" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✕</button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openVoiceSettingsModal()" title="Chỉnh giọng đọc & tốc độ" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🎙️ ${state.voicePrefs.rate || 0.9}x</button>
+                <button onclick="closeGateTest()" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✕</button>
+              </div>
             </div>
 
             <div>
@@ -3359,6 +3689,7 @@
               ${gt.mode === 'hardcore' ? `<span class="text-xs font-bold text-rose-600">Sai: ${gt.wrongCount}/1</span>` : ''}
             </div>
             <div class="flex items-center gap-2">
+              <button onclick="openVoiceSettingsModal()" title="Chỉnh giọng đọc & tốc độ" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🎙️ ${state.voicePrefs.rate || 0.9}x</button>
               <span id="gateTimerSec" class="font-mono text-sm font-black ${gt.secLeft <= 4 ? 'text-rose-600 animate-pulse' : 'text-slate-700 dark:text-slate-200'}">${gt.secLeft}s</span>
               <button onclick="closeGateTest()" title="Thoát bài thi" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
             </div>
@@ -3468,6 +3799,12 @@
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
+      const vModal = document.getElementById('voiceSettingsModal');
+      if (vModal && !vModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeVoiceSettingsModal();
+        return;
+      }
 
       if (state.gateTest) {
         if (e.key === 'Escape') {
@@ -3661,6 +3998,10 @@
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
       renderGateModeMenu();
+      updateVoiceMenuBadge();
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', renderVoiceSettingsModal);
+      }
       injectDemoDataIfEmpty();
 
       if (state.isDemoMode) {
