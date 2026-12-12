@@ -177,7 +177,7 @@
         <!-- Action Buttons -->
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnBackHub" onclick="setMainTab('hub')" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition">
-            <span class="inline-flex items-center gap-1.5"><span>🏠</span><span>4 Ô Ngôn Ngữ</span></span>
+            <span class="inline-flex items-center gap-1.5"><span>🏠</span><span>4 Ngôn ngữ</span></span>
           </button>
 
           <button id="btnQuickToday" onclick="jumpToTodayAll()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
@@ -185,16 +185,22 @@
             <span>Bài hôm nay</span>
           </button>
 
-          <button onclick="exportProgressJSON()" title="Sao lưu tiến độ ra file JSON" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
-            <span>⬇️</span>
-            <span class="hidden sm:inline">Sao lưu</span>
-          </button>
-
-          <label title="Khôi phục tiến độ từ file JSON" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
-            <span>⬆️</span>
-            <span class="hidden sm:inline">Khôi phục</span>
-            <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importProgressJSON(event)" />
-          </label>
+          <!-- Menu Sao lưu / Khôi phục gọn gàng -->
+          <div class="relative">
+            <button id="btnDataMenu" onclick="toggleDataMenu(event)" title="Sao lưu & Khôi phục tiến độ" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
+              <span>⚙️</span>
+              <span class="hidden sm:inline">Dữ liệu</span>
+            </button>
+            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50">
+              <button onclick="closeDataMenu(); exportProgressJSON()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                <span>⬇️</span><span>Sao lưu tiến độ (.json)</span>
+              </button>
+              <label class="cursor-pointer w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                <span>⬆️</span><span>Khôi phục từ (.json)</span>
+                <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="closeDataMenu(); importProgressJSON(event)" />
+              </label>
+            </div>
+          </div>
 
           <button id="btnThemeToggle" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
             <span id="themeIcon">🌙</span>
@@ -221,42 +227,30 @@
     </section>
 
     <!-- =====================================================================
-         DASHBOARD TỔNG QUAN 4 NGÔN NGỮ (THANH TIẾN ĐỘ THEO NGÀY ĐÃ TÍCH)
+         THANH NGỮ CẢNH NHÁNH ĐANG CHỌN + CHUYỂN NHANH 4 NGÔN NGỮ (GỌN GÀNG)
          ===================================================================== -->
-    <section id="dashboardSection" class="mt-5 hidden">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Tiến độ thực tế 2027 (Tính theo ngày đã tích hoàn thành)
-        </h2>
-        <div id="overallSummaryBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-          Đang tải...
-        </div>
-      </div>
-
-      <div id="dashboardCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <section id="dashboardSection" class="mt-4 hidden">
+      <div id="dashboardContextBar" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm">
         <!-- Render bằng JS -->
       </div>
     </section>
 
     <!-- =====================================================================
-         MAIN NAVIGATION TABS
+         MAIN NAVIGATION TABS (4 TAB RÕ RÀNG, KHÔNG TRÙNG LẶP)
          ===================================================================== -->
-    <nav id="mainTabsNav" class="mt-6 hidden">
-      <div class="flex items-center gap-2 overflow-x-auto pb-1">
-        <button onclick="setMainTab('hub')" data-tab="hub" class="main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-          <span>🏠</span> 4 Ngôn ngữ
+    <nav id="mainTabsNav" class="mt-4 hidden">
+      <div class="inline-flex max-w-full items-center gap-1.5 overflow-x-auto p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <button onclick="setMainTab('roadmap')" data-tab="roadmap" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🗓️</span> Lộ trình
         </button>
-        <button onclick="setMainTab('today')" data-tab="today" class="main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-          <span>🎯</span> Lịch hôm nay (4 môn)
+        <button onclick="setMainTab('today')" data-tab="today" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🎯</span> Hôm nay (4 môn)
         </button>
-        <button onclick="setMainTab('roadmap')" data-tab="roadmap" class="main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-          <span>🗓️</span> Lộ trình theo ngày
+        <button onclick="setMainTab('review')" data-tab="review" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🧠</span> Flashcard
         </button>
-        <button onclick="setMainTab('review')" data-tab="review" class="main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-          <span>🧠</span> Ôn tập Flashcard
-        </button>
-        <button onclick="setMainTab('exams')" data-tab="exams" class="main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
-          <span>📝</span> Đề thi thử & Drills
+        <button onclick="setMainTab('exams')" data-tab="exams" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>📝</span> Thi thử & Drills
         </button>
       </div>
     </nav>
@@ -291,25 +285,9 @@
     <!-- =====================================================================
          VIEW 2: LỘ TRÌNH THEO NGÀY (CHI TIẾT TỪNG NGÔN NGỮ + BỘ LỌC)
          ===================================================================== -->
-    <section id="view-roadmap" class="mt-5">
-      <!-- Chọn nhánh ngôn ngữ -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div id="langPills" class="flex flex-wrap items-center gap-2">
-          <!-- Render bằng JS -->
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button onclick="jumpToTodayInCurrentLang()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition">
-            📍 Tới bài hôm nay / kế tiếp
-          </button>
-          <button onclick="toggleExpandAllVisible()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
-            ↕️ Mở / Thu gọn trang này
-          </button>
-        </div>
-      </div>
-
+    <section id="view-roadmap" class="mt-4">
       <!-- Thanh Bộ Lọc Thông Minh (Chặng, Tháng, Trạng thái, Tìm kiếm) -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm mb-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm mb-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           <!-- Tìm kiếm -->
           <div class="lg:col-span-4 relative">
@@ -355,20 +333,23 @@
           </div>
         </div>
 
-        <!-- Thông tin kết quả lọc + Nút xóa lọc -->
+        <!-- Thông tin kết quả lọc + Thao tác nhanh -->
         <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div id="filterSummaryText">Đang hiển thị...</div>
-          <div class="flex items-center gap-3">
-            <label class="flex items-center gap-1.5">
-              <span>Hiển thị:</span>
-              <select id="pageSizeSelect" onchange="onPageSizeChange(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-                <option value="8" selected>8 buổi/trang</option>
-                <option value="16">16 buổi/trang</option>
-                <option value="30">30 buổi/trang</option>
-              </select>
-            </label>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button onclick="jumpToTodayInCurrentLang()" class="px-2.5 py-1 rounded-lg font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 transition">
+              📍 Tới bài hôm nay
+            </button>
+            <button onclick="toggleExpandAllVisible()" class="px-2.5 py-1 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition">
+              ↕️ Mở / Thu gọn
+            </button>
+            <select id="pageSizeSelect" onchange="onPageSizeChange(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+              <option value="8" selected>8 buổi/trang</option>
+              <option value="16">16 buổi/trang</option>
+              <option value="30">30 buổi/trang</option>
+            </select>
             <button onclick="resetFilters()" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
-              Đặt lại bộ lọc
+              Đặt lại
             </button>
           </div>
         </div>
@@ -423,14 +404,7 @@
     <!-- =====================================================================
          VIEW 4: ĐỀ THI THỬ & KHO LUYỆN DẠNG (DRILLS)
          ===================================================================== -->
-    <section id="view-exams" class="mt-5 hidden space-y-5">
-      <div id="examDrillLangBar" class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm">
-        <div class="flex flex-wrap items-center gap-2" id="examLangTabs"></div>
-        <span class="text-xs text-slate-500 dark:text-slate-400">
-          Dữ liệu từ <code class="font-mono">data/exams/</code> & <code class="font-mono">data/drills/</code>
-        </span>
-      </div>
-
+    <section id="view-exams" class="mt-4 hidden space-y-5">
       <div id="examDrillRunner" class="hidden"></div>
 
       <div id="examDrillOverview" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1003,64 +977,82 @@
     }
 
     /* ---------------------------------------------------------------------
-       G. RENDER DASHBOARD 4 NGÔN NGỮ
+       G. RENDER THANH NGỮ CẢNH NHÁNH ĐANG CHỌN & MÀN HÌNH 4 Ô 1/4 MÀN HÌNH
        --------------------------------------------------------------------- */
     function renderDashboard() {
-      const container = document.getElementById('dashboardCards');
+      const bar = document.getElementById('dashboardContextBar');
+      if (!bar) return;
+
       let totalCompletedDays = 0;
       let totalPlannedDays = 0;
-
-      const html = LANG_ORDER.map(lang => {
-        const cfg = LANG_CONFIG[lang];
-        const st = computeStats(lang);
+      LANG_ORDER.forEach(l => {
+        const st = computeStats(l);
         totalCompletedDays += st.completedSessions;
         totalPlannedDays += st.plannedSessions;
+      });
 
-        const isSelected = state.activeLang === lang && state.mainTab === 'roadmap';
-        const ringClass = isSelected ? 'ring-2 ring-indigo-500 border-indigo-300 dark:border-indigo-700' : 'border-slate-200 dark:border-slate-800';
+      const activeLang = state.activeLang;
+      const cfg = LANG_CONFIG[activeLang];
+      const st = computeStats(activeLang);
 
+      const switcherHtml = LANG_ORDER.map(l => {
+        const c = LANG_CONFIG[l];
+        const s = computeStats(l);
+        const isAct = l === activeLang;
         return `
-          <div onclick="selectLangFromDashboard('${lang}')" class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl border ${ringClass} p-4 shadow-sm hover:shadow-md transition-all">
-            <div class="flex items-start justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="text-xl">${cfg.flag}</span>
-                <div>
-                  <h3 class="font-extrabold text-sm text-slate-900 dark:text-white leading-tight">${cfg.name}</h3>
-                  <p class="text-[11px] font-medium ${cfg.accentText}">${cfg.goalTitle}</p>
-                </div>
-              </div>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                Còn ${st.daysLeft} ngày
-              </span>
-            </div>
-
-            <!-- Thanh tiến độ tích lũy theo ngày đã tích -->
-            <div class="mb-2">
-              <div class="flex items-baseline justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-100">
-                  ✅ ${st.completedSessions} / ${st.plannedSessions} ngày
-                </span>
-                <span class="font-extrabold ${cfg.accentText}">${st.targetPct}% mục tiêu</span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div class="h-full ${cfg.accentBg} rounded-full transition-all duration-500" style="width: ${st.targetPct}%"></div>
-              </div>
-            </div>
-
-            <!-- Chi tiết từ vựng -->
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <span>Từ tích lũy: <strong class="text-slate-700 dark:text-slate-200">${st.totalAchievedWords.toLocaleString()}</strong> / ${st.targetWords.toLocaleString()}</span>
-              <span title="Số thẻ từ vựng bạn đã bấm Đã thuộc">Đã thuộc: <strong>${st.masteredWords}</strong></span>
-            </div>
-          </div>
+          <button onclick="switchActiveLang('${l}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+            isAct
+              ? `${c.accentBg} text-white shadow-sm`
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+          }">
+            <span>${c.flag}</span>
+            <span class="hidden sm:inline">${c.name.replace('Tiếng ', '')}</span>
+            <span class="text-[10px] opacity-85">${s.completedSessions}/${s.plannedSessions}</span>
+          </button>
         `;
       }).join('');
 
-      container.innerHTML = html;
+      bar.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl ${cfg.accentSoft} border ${cfg.accentBorder} flex items-center justify-center text-xl shrink-0">
+              ${cfg.flag}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${cfg.name}</h2>
+                <span class="text-xs font-semibold ${cfg.accentText}">${cfg.goalTitle}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Còn ${st.daysLeft} ngày</span>
+              </div>
+              <div class="flex items-center gap-3 mt-1.5">
+                <div class="flex-1 max-w-xs h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full ${cfg.accentBg} rounded-full transition-all duration-500" style="width: ${st.targetPct}%"></div>
+                </div>
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                  ✅ ${st.completedSessions}/${st.plannedSessions} ngày · ${st.totalAchievedWords.toLocaleString()}/${st.targetWords.toLocaleString()} từ (${st.targetPct}%)
+                </span>
+              </div>
+            </div>
+          </div>
 
-      const overallBadge = document.getElementById('overallSummaryBadge');
-      const overallPct = totalPlannedDays > 0 ? Math.round((totalCompletedDays / totalPlannedDays) * 100) : 0;
-      overallBadge.textContent = `Tổng hoàn thành: ${totalCompletedDays}/${totalPlannedDays} buổi (${overallPct}%)`;
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            ${switcherHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function switchActiveLang(lang) {
+      state.activeLang = lang;
+      state.examLang = lang;
+      state.page = 1;
+      if (state.activeExam && state.activeExam.branchKey !== lang) exitExamRunner();
+      if (state.activeDrill && state.activeDrill.branchKey !== lang) exitDrillRunner();
+      const reviewSel = document.getElementById('reviewLangSelect');
+      if (reviewSel) reviewSel.value = lang;
+      if (state.mainTab === 'roadmap') populateDynamicFilters();
+      if (state.mainTab === 'review') buildReviewDeck();
+      renderAll();
     }
 
     function renderHubView() {
@@ -1077,7 +1069,7 @@
         const drillsCount = (window.STUDY_DRILLS[lang] || []).length;
 
         return `
-          <div onclick="openLanguageBranch('${lang}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-5 relative overflow-hidden">
+          <div onclick="openLanguageBranch('${lang}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3.5">
                 <div class="w-14 h-14 rounded-2xl ${cfg.accentSoft} border ${cfg.accentBorder} flex items-center justify-center text-3xl shadow-sm group-hover:scale-105 transition">
@@ -1096,19 +1088,19 @@
               </div>
             </div>
 
-            <div class="space-y-2.5">
+            <div class="space-y-2">
               <div class="flex items-baseline justify-between text-sm">
                 <span class="font-bold text-slate-800 dark:text-slate-100">
-                  ✅ Hoàn thành: ${st.completedSessions} / ${st.plannedSessions} ngày
+                  ✅ ${st.completedSessions} / ${st.plannedSessions} ngày
                 </span>
-                <span class="font-extrabold ${cfg.accentText}">${st.targetPct}% mục tiêu</span>
+                <span class="font-extrabold ${cfg.accentText}">${st.totalAchievedWords.toLocaleString()} / ${st.targetWords.toLocaleString()} từ (${st.targetPct}%)</span>
               </div>
-              <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div class="h-full ${cfg.accentBg} rounded-full transition-all duration-500" style="width: ${st.targetPct}%"></div>
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <span>Từ tích lũy: <strong class="text-slate-800 dark:text-slate-200">${st.totalAchievedWords.toLocaleString()}</strong> / ${st.targetWords.toLocaleString()}</span>
-                <span>Đã thuộc: <strong class="text-slate-800 dark:text-slate-200">${st.masteredWords}</strong> · Định mức: ${cfg.dailyQuota}</span>
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>${cfg.dailyQuota}</span>
+                <span>📝 ${examsCount} đề · ⚡ ${drillsCount} bộ Drills</span>
               </div>
             </div>
 
@@ -1121,14 +1113,9 @@
                   ${todayLesson ? `Buổi #${todayLesson.session}: ${escapeHTML(todayLesson.title)}` : 'Sẵn sàng mở nhánh học'}
                 </div>
               </div>
-              <span class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${cfg.accentBg} text-white shadow-sm group-hover:translate-x-0.5 transition">
-                Mở nhánh →
+              <span class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold ${cfg.accentBg} text-white shadow-sm group-hover:translate-x-0.5 transition">
+                Vào học →
               </span>
-            </div>
-
-            <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 pt-1">
-              <span>📝 ${examsCount} đề thi thử · ⚡ ${drillsCount} bộ Drills</span>
-              <span class="font-semibold text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition">Bấm để vào học ngay</span>
             </div>
           </div>
         `;
@@ -1140,6 +1127,8 @@
       state.examLang = lang;
       state.page = 1;
       resetFilters(false);
+      const reviewSel = document.getElementById('reviewLangSelect');
+      if (reviewSel) reviewSel.value = lang;
 
       const todayISO = getLocalISODate();
       const lessons = getNormalizedLessons(lang);
@@ -1280,33 +1269,8 @@
     /* ---------------------------------------------------------------------
        I. RENDER VIEW LỘ TRÌNH THEO NGÀY + BỘ LỌC + PHÂN TRANG
        --------------------------------------------------------------------- */
-    function renderLangPills() {
-      const container = document.getElementById('langPills');
-      container.innerHTML = LANG_ORDER.map(lang => {
-        const cfg = LANG_CONFIG[lang];
-        const st = computeStats(lang);
-        const active = state.activeLang === lang;
-        return `
-          <button onclick="switchRoadmapLang('${lang}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
-            active
-              ? `${cfg.accentBg} text-white shadow-sm`
-              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }">
-            <span>${cfg.flag}</span>
-            <span>${cfg.name}</span>
-            <span class="px-1.5 py-0.5 rounded-md text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">
-              ${st.completedSessions}/${st.plannedSessions}
-            </span>
-          </button>
-        `;
-      }).join('');
-    }
-
     function switchRoadmapLang(lang) {
-      state.activeLang = lang;
-      state.page = 1;
-      populateDynamicFilters();
-      renderAll();
+      switchActiveLang(lang);
     }
 
     function populateDynamicFilters() {
@@ -1365,7 +1329,6 @@
     }
 
     function renderRoadmap() {
-      renderLangPills();
       const lang = state.activeLang;
       const cfg = LANG_CONFIG[lang];
       const filtered = getFilteredLessons(lang);
@@ -1407,21 +1370,9 @@
                 : 'border-slate-200 dark:border-slate-800'
           } shadow-sm overflow-hidden transition-all">
 
-            <!-- Header Thẻ Buổi Học -->
+            <!-- Header Thẻ Buổi Học (Gọn: 1 nút Hoàn thành + 1 nút Mở/Thu gọn) -->
             <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDone ? 'bg-emerald-50/40 dark:bg-emerald-950/15' : ''}">
-              <div class="flex items-start gap-3 cursor-pointer flex-1" onclick="toggleLessonExpand('${lesson.id}')">
-                <!-- Nút Checkbox nhanh bên trái -->
-                <button
-                  onclick="event.stopPropagation(); toggleDayCompleted('${lesson.id}', '${lang}')"
-                  title="${isDone ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu đã học xong ngày này'}"
-                  class="mt-0.5 shrink-0 w-7 h-7 rounded-lg flex items-center justify-center border-2 transition ${
-                    isDone
-                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
-                      : 'border-slate-300 dark:border-slate-600 hover:border-emerald-500 bg-white dark:bg-slate-800 text-transparent hover:text-emerald-400'
-                  }">
-                  ✓
-                </button>
-
+              <div class="flex items-start gap-3 cursor-pointer flex-1 min-w-0" onclick="toggleLessonExpand('${lesson.id}')">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5 mb-1">
                     <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${cfg.accentSoft} ${cfg.accentText}">
@@ -1439,7 +1390,6 @@
                     <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                       ${escapeHTML(lesson.phase)}
                     </span>
-                    ${isDone ? '<span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">• Đã xong</span>' : ''}
                   </div>
 
                   <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-snug ${isDone ? 'line-through decoration-emerald-500/60 opacity-85' : ''}">
@@ -1449,11 +1399,11 @@
                 </div>
               </div>
 
-              <!-- Nhóm nút phải -->
-              <div class="flex items-center justify-end gap-2 shrink-0 pl-10 sm:pl-0">
+              <!-- 2 nút hành động duy nhất -->
+              <div class="flex items-center justify-end gap-2 shrink-0">
                 <button
                   onclick="toggleDayCompleted('${lesson.id}', '${lang}')"
-                  class="px-3 py-2 rounded-xl text-xs font-bold transition ${
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                     isDone
                       ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
                       : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
@@ -1463,7 +1413,7 @@
 
                 <button
                   onclick="toggleLessonExpand('${lesson.id}')"
-                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
                   ${isExpanded ? '▲ Thu gọn' : `▼ Học ngay (${lesson.vocab.length} từ)`}
                 </button>
               </div>
@@ -2150,8 +2100,7 @@
     }
 
     function setExamLang(lang) {
-      state.examLang = lang;
-      renderExamsAndDrillsView();
+      switchActiveLang(lang);
     }
 
     function renderExamRunnerHTML(ae) {
@@ -2366,29 +2315,20 @@
     }
 
     function renderExamsAndDrillsView() {
-      const langBar = document.getElementById('examDrillLangBar');
       const runner = document.getElementById('examDrillRunner');
       const overview = document.getElementById('examDrillOverview');
 
       if (state.activeExam || state.activeDrill) {
-        langBar.classList.add('hidden');
         overview.classList.add('hidden');
         runner.classList.remove('hidden');
         runner.innerHTML = state.activeExam ? renderExamRunnerHTML(state.activeExam) : renderDrillRunnerHTML(state.activeDrill);
         return;
       }
 
-      langBar.classList.remove('hidden');
       overview.classList.remove('hidden');
       runner.classList.add('hidden');
 
-      document.getElementById('examLangTabs').innerHTML = LANG_ORDER.map(l => {
-        const c = LANG_CONFIG[l];
-        const active = state.examLang === l;
-        return `<button onclick="setExamLang('${l}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${active ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}"><span>${c.flag}</span><span>${c.name}</span></button>`;
-      }).join('');
-
-      const lang = state.examLang;
+      const lang = state.activeLang || state.examLang;
       const exams = window.STUDY_EXAMS[lang] || [];
       const drills = window.STUDY_DRILLS[lang] || [];
       const hist = (state.examHistory && state.examHistory[lang]) || [];
@@ -2537,14 +2477,34 @@
     /* ---------------------------------------------------------------------
        M. ĐIỀU HƯỚNG TAB, THEME, TOAST & MODAL
        --------------------------------------------------------------------- */
+    function toggleDataMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('dataMenuDropdown');
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function closeDataMenu() {
+      const menu = document.getElementById('dataMenuDropdown');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('dataMenuDropdown');
+      const btn = document.getElementById('btnDataMenu');
+      if (menu && !menu.classList.contains('hidden') && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
     function setMainTab(tab) {
       state.mainTab = tab;
       const isHub = tab === 'hub';
 
       document.getElementById('view-hub').classList.toggle('hidden', !isHub);
-      document.getElementById('dashboardSection').classList.toggle('hidden', isHub);
+      document.getElementById('dashboardSection').classList.toggle('hidden', isHub || tab === 'today');
       document.getElementById('mainTabsNav').classList.toggle('hidden', isHub);
       document.getElementById('btnBackHub').classList.toggle('hidden', isHub);
+      document.getElementById('btnQuickToday').classList.toggle('hidden', tab === 'today');
 
       ['today', 'roadmap', 'review', 'exams'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -2552,10 +2512,10 @@
 
       document.querySelectorAll('.main-tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tab;
-        btn.className = `main-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 ${
+        btn.className = `main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
           isActive
             ? 'bg-slate-900 text-white dark:bg-indigo-600 shadow-sm'
-            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
         }`;
       });
 
