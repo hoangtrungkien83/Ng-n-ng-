@@ -127,6 +127,18 @@
   <script src="data/lessons/zh_2027_03.js" onerror="void 0"></script>
   <script src="data/lessons/en_2027_03.js" onerror="void 0"></script>
   <script src="data/lessons/ja_2027_03.js" onerror="void 0"></script>
+  <script src="data/lessons/kr_2027_04.js" onerror="void 0"></script>
+  <script src="data/lessons/zh_2027_04.js" onerror="void 0"></script>
+  <script src="data/lessons/en_2027_04.js" onerror="void 0"></script>
+  <script src="data/lessons/ja_2027_04.js" onerror="void 0"></script>
+  <script src="data/lessons/kr_2027_05.js" onerror="void 0"></script>
+  <script src="data/lessons/zh_2027_05.js" onerror="void 0"></script>
+  <script src="data/lessons/en_2027_05.js" onerror="void 0"></script>
+  <script src="data/lessons/ja_2027_05.js" onerror="void 0"></script>
+  <script src="data/lessons/kr_2027_06.js" onerror="void 0"></script>
+  <script src="data/lessons/zh_2027_06.js" onerror="void 0"></script>
+  <script src="data/lessons/en_2027_06.js" onerror="void 0"></script>
+  <script src="data/lessons/ja_2027_06.js" onerror="void 0"></script>
   <!-- LESSON_CHUNKS_SLOT -->
 
   <!-- Nạp Đề thi & Drills hiện có -->
@@ -156,42 +168,54 @@
        ===================================================================== -->
   <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-20">
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-3 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand -->
-        <div onclick="setMainTab('hub')" title="Quay về màn hình 4 ngôn ngữ" class="cursor-pointer flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md group-hover:scale-105 transition">
-            4L
+    <!-- Top Navigation Bar (Hợp nhất 1 thanh gọn nhẹ) -->
+    <header class="sticky top-0 z-30 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-2.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Trái: Brand (khi ở Hub) hoặc Nút quay về + Ngữ cảnh nhánh (khi vào môn) -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="headerBrandHub" onclick="setMainTab('hub')" title="Màn hình 4 ngôn ngữ" class="cursor-pointer flex items-center gap-2.5 group">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm group-hover:scale-105 transition">
+              4L
+            </div>
+            <div>
+              <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                Sổ Tay 4 Ngôn Ngữ 2027
+              </h1>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400" id="headerDateLabel">
+                Hôm nay • Theo dõi tiến độ theo ngày
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
-              Sổ Tay Lộ Trình 4 Ngôn Ngữ 2027
-            </h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400" id="headerDateLabel">
-              Hôm nay • Theo dõi tiến độ theo ngày
-            </p>
+
+          <div id="headerBranchInfo" class="hidden flex items-center gap-2.5 min-w-0">
+            <button id="btnBackHub" onclick="setMainTab('hub')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+              ← 4 môn
+            </button>
+            <div id="headerBranchBadge" class="min-w-0"></div>
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <button id="btnBackHub" onclick="setMainTab('hub')" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition">
-            <span class="inline-flex items-center gap-1.5"><span>🏠</span><span>4 Ngôn ngữ</span></span>
-          </button>
+        <!-- Phải: Chuyển nhanh 4 cờ (khi trong nhánh) + Hôm nay (khi ở Hub) + ⚙️ Menu -->
+        <div class="flex items-center gap-2">
+          <div id="headerFlagSwitcher" class="hidden flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80">
+            <!-- Render 4 nút cờ gọn -->
+          </div>
 
-          <button id="btnQuickToday" onclick="jumpToTodayAll()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+          <button id="btnQuickToday" onclick="jumpToTodayAll()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition active:scale-95">
             <span>📅</span>
-            <span>Bài hôm nay</span>
+            <span>Hôm nay</span>
           </button>
 
-          <!-- Menu Sao lưu / Khôi phục gọn gàng -->
+          <!-- Menu ⚙️ (Sáng/Tối, Sao lưu, Khôi phục) -->
           <div class="relative">
-            <button id="btnDataMenu" onclick="toggleDataMenu(event)" title="Sao lưu & Khôi phục tiến độ" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium transition">
-              <span>⚙️</span>
-              <span class="hidden sm:inline">Dữ liệu</span>
+            <button id="btnDataMenu" onclick="toggleDataMenu(event)" title="Cài đặt & Dữ liệu" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm transition">
+              ⚙️
             </button>
-            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-52 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50">
+            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50">
+              <button onclick="toggleTheme()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2"><span id="themeIcon">🌙</span><span id="themeMenuLabel">Giao diện Tối</span></span>
+              </button>
+              <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
               <button onclick="closeDataMenu(); exportProgressJSON()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center gap-2">
                 <span>⬇️</span><span>Sao lưu tiến độ (.json)</span>
               </button>
@@ -201,10 +225,6 @@
               </label>
             </div>
           </div>
-
-          <button id="btnThemeToggle" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-            <span id="themeIcon">🌙</span>
-          </button>
         </div>
       </div>
     </header>
@@ -213,7 +233,7 @@
     <div id="demoBanner" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
       <div class="flex items-center gap-2">
         <span class="text-base">✨</span>
-        <span><strong>Chế độ xem trước (Demo Data):</strong> Đang hiển thị dữ liệu mẫu chia theo ngày để bạn trải nghiệm các tính năng nâng cấp. Khi thay vào thư mục dự án có sẵn <code class="px-1.5 py-0.5 rounded bg-amber-200/60 dark:bg-amber-900/60 font-mono">data/</code>, hệ thống sẽ tự nạp dữ liệu thật.</span>
+        <span><strong>Chế độ xem trước (Demo Data):</strong> Đang hiển thị dữ liệu mẫu.</span>
       </div>
     </div>
 
@@ -221,35 +241,26 @@
          VIEW 0: MÀN HÌNH CHÍNH 4 Ô NGÔN NGỮ (MỖI Ô 1/4 MÀN HÌNH)
          ===================================================================== -->
     <section id="view-hub" class="mt-4">
-      <div id="hubQuadrantGrid" class="grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-4 min-h-[calc(100vh-7.5rem)]">
+      <div id="hubQuadrantGrid" class="grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-4 min-h-[calc(100vh-6rem)]">
         <!-- Render 4 ô ngôn ngữ 1/4 màn hình bằng JS -->
       </div>
     </section>
 
     <!-- =====================================================================
-         THANH NGỮ CẢNH NHÁNH ĐANG CHỌN + CHUYỂN NHANH 4 NGÔN NGỮ (GỌN GÀNG)
+         MAIN NAVIGATION TABS (4 TAB RÕ RÀNG, GỌN GÀNG)
          ===================================================================== -->
-    <section id="dashboardSection" class="mt-4 hidden">
-      <div id="dashboardContextBar" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm">
-        <!-- Render bằng JS -->
-      </div>
-    </section>
-
-    <!-- =====================================================================
-         MAIN NAVIGATION TABS (4 TAB RÕ RÀNG, KHÔNG TRÙNG LẶP)
-         ===================================================================== -->
-    <nav id="mainTabsNav" class="mt-4 hidden">
-      <div class="inline-flex max-w-full items-center gap-1.5 overflow-x-auto p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <button onclick="setMainTab('roadmap')" data-tab="roadmap" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+    <nav id="mainTabsNav" class="mt-3.5 hidden">
+      <div class="inline-flex max-w-full items-center gap-1 overflow-x-auto p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <button onclick="setMainTab('roadmap')" data-tab="roadmap" class="main-tab-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
           <span>🗓️</span> Lộ trình
         </button>
-        <button onclick="setMainTab('today')" data-tab="today" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-          <span>🎯</span> Hôm nay (4 môn)
+        <button onclick="setMainTab('today')" data-tab="today" class="main-tab-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <span>🎯</span> Hôm nay
         </button>
-        <button onclick="setMainTab('review')" data-tab="review" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+        <button onclick="setMainTab('review')" data-tab="review" class="main-tab-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
           <span>🧠</span> Flashcard
         </button>
-        <button onclick="setMainTab('exams')" data-tab="exams" class="main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+        <button onclick="setMainTab('exams')" data-tab="exams" class="main-tab-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
           <span>📝</span> Thi thử & Drills
         </button>
       </div>
@@ -285,83 +296,94 @@
     <!-- =====================================================================
          VIEW 2: LỘ TRÌNH THEO NGÀY (CHI TIẾT TỪNG NGÔN NGỮ + BỘ LỌC)
          ===================================================================== -->
-    <section id="view-roadmap" class="mt-4">
-      <!-- Thanh Bộ Lọc Thông Minh (Chặng, Tháng, Trạng thái, Tìm kiếm) -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm mb-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+    <section id="view-roadmap" class="mt-3.5">
+      <!-- Thanh Tìm kiếm & Lọc 1 dòng gọn gàng + Popover lọc phụ -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 sm:p-3 shadow-sm mb-4">
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Tìm kiếm -->
-          <div class="lg:col-span-4 relative">
-            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <div class="relative flex-1 min-w-[180px]">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
             <input
               type="text"
               id="searchInput"
               oninput="onFilterChange()"
-              placeholder="Tìm ngày, chủ đề, từ vựng, ngữ pháp..."
-              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Tìm bài, từ vựng... (nhấn /)"
+              class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
-          <!-- Lọc Chặng -->
-          <div class="lg:col-span-2">
-            <select id="phaseFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">Tất cả chặng</option>
-            </select>
+          <!-- 3 Chip trạng thái nhanh -->
+          <div id="statusChips" class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+            <button onclick="setQuickStatusFilter('all')" data-status="all" class="status-chip px-2.5 py-1 rounded-lg transition">Tất cả</button>
+            <button onclick="setQuickStatusFilter('pending')" data-status="pending" class="status-chip px-2.5 py-1 rounded-lg transition">Chưa xong</button>
+            <button onclick="setQuickStatusFilter('done')" data-status="done" class="status-chip px-2.5 py-1 rounded-lg transition">Đã xong</button>
           </div>
 
-          <!-- Lọc Tháng -->
-          <div class="lg:col-span-2">
-            <select id="monthFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">Tất cả tháng</option>
-            </select>
-          </div>
+          <!-- Tới bài hôm nay -->
+          <button onclick="jumpToTodayInCurrentLang()" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 transition shrink-0">
+            📍 Hôm nay
+          </button>
 
-          <!-- Lọc Trạng thái -->
-          <div class="lg:col-span-2">
-            <select id="statusFilter" onchange="onFilterChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">Mọi trạng thái</option>
-              <option value="pending">⏳ Chưa hoàn thành</option>
-              <option value="done">✅ Đã hoàn thành</option>
-            </select>
-          </div>
-
-          <!-- Sắp xếp & Số lượng/trang -->
-          <div class="lg:col-span-2 flex gap-2">
-            <select id="sortFilter" onchange="onFilterChange()" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="asc">Cũ → Mới</option>
-              <option value="desc">Mới → Cũ</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Thông tin kết quả lọc + Thao tác nhanh -->
-        <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <div id="filterSummaryText">Đang hiển thị...</div>
-          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button onclick="jumpToTodayInCurrentLang()" class="px-2.5 py-1 rounded-lg font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 transition">
-              📍 Tới bài hôm nay
+          <!-- Nút mở Popover Lọc nâng cao -->
+          <div class="relative">
+            <button id="btnFilterPopover" onclick="toggleFilterPopover(event)" class="relative px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1">
+              <span>🎛️ Lọc</span>
+              <span id="filterActiveDot" class="hidden w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
             </button>
-            <button onclick="toggleExpandAllVisible()" class="px-2.5 py-1 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition">
-              ↕️ Mở / Thu gọn
-            </button>
-            <select id="pageSizeSelect" onchange="onPageSizeChange(this.value)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
-              <option value="8" selected>8 buổi/trang</option>
-              <option value="16">16 buổi/trang</option>
-              <option value="30">30 buổi/trang</option>
-            </select>
-            <button onclick="resetFilters()" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
-              Đặt lại
-            </button>
+
+            <div id="filterPopover" class="hidden absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-3.5 z-40 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100" id="filterSummaryText">Đang hiển thị...</span>
+                <button onclick="resetFilters()" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">Đặt lại</button>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Chặng</label>
+                  <select id="phaseFilter" onchange="onFilterChange()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                    <option value="all">Tất cả chặng</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tháng</label>
+                  <select id="monthFilter" onchange="onFilterChange()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                    <option value="all">Tất cả tháng</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sắp xếp</label>
+                    <select id="sortFilter" onchange="onFilterChange()" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                      <option value="asc">Cũ → Mới</option>
+                      <option value="desc">Mới → Cũ</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Số buổi / trang</label>
+                    <select id="pageSizeSelect" onchange="onPageSizeChange(this.value)" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                      <option value="8" selected>8 buổi</option>
+                      <option value="16">16 buổi</option>
+                      <option value="30">30 buổi</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="toggleExpandAllVisible(); closeFilterPopover()" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                  ↕️ Mở / Thu gọn tất cả trang này
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Danh sách các ngày học -->
-      <div id="lessonsContainer" class="space-y-4">
+      <div id="lessonsContainer" class="space-y-3">
         <!-- Render bằng JS -->
       </div>
 
       <!-- Phân trang -->
-      <div id="paginationBar" class="mt-6 flex flex-wrap items-center justify-center gap-2">
+      <div id="paginationBar" class="mt-5 flex flex-wrap items-center justify-center gap-2">
         <!-- Render bằng JS -->
       </div>
     </section>
@@ -596,6 +618,7 @@
       completedDays: safeLoadJSON(STORAGE_KEYS.completedDays, {}),
       mastered: safeLoadJSON(STORAGE_KEYS.mastered, {}),
       expandedLessons: {}, // { [lessonId]: true }
+      lessonSubTabs: {},   // { [lessonId]: 'vocab' | 'grammar' | 'practice' | 'matrix' }
       page: 1,
       pageSize: 8,
       filters: {
@@ -976,70 +999,108 @@
       btnEl.textContent = isHidden ? '🙈 Ẩn đáp án' : '👁️ Xem đáp án';
     }
 
+    function setLessonSubTab(lessonId, tabKey) {
+      state.lessonSubTabs[lessonId] = tabKey;
+      renderRoadmap();
+    }
+
+    function toggleFilterPopover(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById('filterPopover');
+      if (pop) pop.classList.toggle('hidden');
+    }
+
+    function closeFilterPopover() {
+      const pop = document.getElementById('filterPopover');
+      if (pop) pop.classList.add('hidden');
+    }
+
+    function setQuickStatusFilter(status) {
+      state.filters.status = status;
+      state.page = 1;
+      renderRoadmap();
+    }
+
+    function renderStatusChips() {
+      document.querySelectorAll('.status-chip').forEach(btn => {
+        const active = btn.dataset.status === state.filters.status;
+        btn.className = `status-chip px-2.5 py-1 rounded-lg transition ${
+          active
+            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`;
+      });
+      const dot = document.getElementById('filterActiveDot');
+      if (dot) {
+        const hasAdv = state.filters.phase !== 'all' || state.filters.month !== 'all' || state.filters.sort !== 'asc';
+        dot.classList.toggle('hidden', !hasAdv);
+      }
+    }
+
     /* ---------------------------------------------------------------------
-       G. RENDER THANH NGỮ CẢNH NHÁNH ĐANG CHỌN & MÀN HÌNH 4 Ô 1/4 MÀN HÌNH
+       G. HEADER NGỮ CẢNH NHÁNH + CHUYỂN CỜ NHANH & MÀN HÌNH 4 Ô 1/4 MÀN HÌNH
        --------------------------------------------------------------------- */
     function renderDashboard() {
-      const bar = document.getElementById('dashboardContextBar');
-      if (!bar) return;
+      const isHub = state.mainTab === 'hub';
+      const inRunner = Boolean(state.activeExam || state.activeDrill);
+      const brandHub = document.getElementById('headerBrandHub');
+      const branchInfo = document.getElementById('headerBranchInfo');
+      const flagBox = document.getElementById('headerFlagSwitcher');
+      const branchBadge = document.getElementById('headerBranchBadge');
 
-      let totalCompletedDays = 0;
-      let totalPlannedDays = 0;
-      LANG_ORDER.forEach(l => {
-        const st = computeStats(l);
-        totalCompletedDays += st.completedSessions;
-        totalPlannedDays += st.plannedSessions;
-      });
+      if (brandHub) brandHub.classList.toggle('hidden', !isHub);
+      if (branchInfo) branchInfo.classList.toggle('hidden', isHub);
+      if (flagBox) flagBox.classList.toggle('hidden', isHub || state.mainTab === 'today' || inRunner);
+
+      if (isHub) return;
+
+      if (state.mainTab === 'today') {
+        if (branchBadge) {
+          branchBadge.innerHTML = `<span class="text-sm font-extrabold text-slate-900 dark:text-white">🎯 Hôm nay · 4 Ngôn ngữ</span>`;
+        }
+        return;
+      }
 
       const activeLang = state.activeLang;
       const cfg = LANG_CONFIG[activeLang];
       const st = computeStats(activeLang);
 
-      const switcherHtml = LANG_ORDER.map(l => {
-        const c = LANG_CONFIG[l];
-        const s = computeStats(l);
-        const isAct = l === activeLang;
-        return `
-          <button onclick="switchActiveLang('${l}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-            isAct
-              ? `${c.accentBg} text-white shadow-sm`
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          }">
-            <span>${c.flag}</span>
-            <span class="hidden sm:inline">${c.name.replace('Tiếng ', '')}</span>
-            <span class="text-[10px] opacity-85">${s.completedSessions}/${s.plannedSessions}</span>
-          </button>
-        `;
-      }).join('');
-
-      bar.innerHTML = `
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl ${cfg.accentSoft} border ${cfg.accentBorder} flex items-center justify-center text-xl shrink-0">
-              ${cfg.flag}
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${cfg.name}</h2>
-                <span class="text-xs font-semibold ${cfg.accentText}">${cfg.goalTitle}</span>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Còn ${st.daysLeft} ngày</span>
+      if (branchBadge) {
+        branchBadge.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg shrink-0">${cfg.flag}</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">${cfg.name}</span>
+                <span class="hidden md:inline text-xs font-semibold ${cfg.accentText}">${cfg.goalTitle}</span>
               </div>
-              <div class="flex items-center gap-3 mt-1.5">
-                <div class="flex-1 max-w-xs h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="flex items-center gap-2 mt-0.5">
+                <div class="w-16 sm:w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <div class="h-full ${cfg.accentBg} rounded-full transition-all duration-500" style="width: ${st.targetPct}%"></div>
                 </div>
-                <span class="text-xs font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                  ✅ ${st.completedSessions}/${st.plannedSessions} ngày · ${st.totalAchievedWords.toLocaleString()}/${st.targetWords.toLocaleString()} từ (${st.targetPct}%)
-                </span>
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate">${st.completedSessions}/${st.plannedSessions} ngày · ${st.targetPct}%</span>
               </div>
             </div>
           </div>
+        `;
+      }
 
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            ${switcherHtml}
-          </div>
-        </div>
-      `;
+      if (flagBox) {
+        flagBox.innerHTML = LANG_ORDER.map(l => {
+          const c = LANG_CONFIG[l];
+          const isAct = l === activeLang;
+          return `
+            <button onclick="switchActiveLang('${l}')" title="${c.name}" class="px-2 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+              isAct
+                ? `${c.accentBg} text-white shadow-sm`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700'
+            }">
+              <span>${c.flag}</span>
+              <span class="hidden sm:inline">${c.name.replace('Tiếng ', '')}</span>
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     function switchActiveLang(lang) {
@@ -1060,36 +1121,31 @@
       if (!grid) return;
       const todayISO = getLocalISODate();
 
-      grid.innerHTML = LANG_ORDER.map(lang => {
+      grid.innerHTML = LANG_ORDER.map((lang, idx) => {
         const cfg = LANG_CONFIG[lang];
         const st = computeStats(lang);
         const lessons = getNormalizedLessons(lang);
         const todayLesson = lessons.find(l => l.date === todayISO) || lessons.find(l => !state.completedDays[l.id]) || lessons[0];
-        const examsCount = (window.STUDY_EXAMS[lang] || []).length;
-        const drillsCount = (window.STUDY_DRILLS[lang] || []).length;
 
         return `
-          <div onclick="openLanguageBranch('${lang}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-4 relative overflow-hidden">
+          <div onclick="openLanguageBranch('${lang}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-4 relative">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3.5">
-                <div class="w-14 h-14 rounded-2xl ${cfg.accentSoft} border ${cfg.accentBorder} flex items-center justify-center text-3xl shadow-sm group-hover:scale-105 transition">
+                <div class="w-13 h-13 w-12 h-12 rounded-2xl ${cfg.accentSoft} border ${cfg.accentBorder} flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-105 transition">
                   ${cfg.flag}
                 </div>
                 <div>
                   <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">${cfg.name}</h2>
-                  <p class="text-sm font-bold ${cfg.accentText}">${cfg.goalTitle}</p>
+                  <p class="text-xs sm:text-sm font-bold ${cfg.accentText}">${cfg.goalTitle}</p>
                 </div>
               </div>
-              <div class="text-right shrink-0">
-                <span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                  ⏳ Còn ${st.daysLeft} ngày
-                </span>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${cfg.examLabel}</div>
-              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                Còn ${st.daysLeft} ngày
+              </span>
             </div>
 
             <div class="space-y-2">
-              <div class="flex items-baseline justify-between text-sm">
+              <div class="flex items-baseline justify-between text-xs sm:text-sm">
                 <span class="font-bold text-slate-800 dark:text-slate-100">
                   ✅ ${st.completedSessions} / ${st.plannedSessions} ngày
                 </span>
@@ -1098,24 +1154,18 @@
               <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div class="h-full ${cfg.accentBg} rounded-full transition-all duration-500" style="width: ${st.targetPct}%"></div>
               </div>
-              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>${cfg.dailyQuota}</span>
-                <span>📝 ${examsCount} đề · ⚡ ${drillsCount} bộ Drills</span>
-              </div>
             </div>
 
-            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3.5 flex items-center justify-between gap-3">
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 px-4 py-3 flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  ${todayLesson ? (todayLesson.date === todayISO ? '📅 Bài hôm nay' : '📌 Bài kế tiếp') : '📚 Lộ trình'}
-                </div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  ${todayLesson ? (todayLesson.date === todayISO ? '📅 Hôm nay' : '📌 Kế tiếp') : '📚 Lộ trình'} · Phím ${idx + 1}
+                </span>
                 <div class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">
-                  ${todayLesson ? `Buổi #${todayLesson.session}: ${escapeHTML(todayLesson.title)}` : 'Sẵn sàng mở nhánh học'}
+                  ${todayLesson ? `Buổi #${todayLesson.session}: ${escapeHTML(todayLesson.title)}` : 'Mở nhánh học'}
                 </div>
               </div>
-              <span class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold ${cfg.accentBg} text-white shadow-sm group-hover:translate-x-0.5 transition">
-                Vào học →
-              </span>
+              <span class="text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 transition text-lg font-bold">→</span>
             </div>
           </div>
         `;
@@ -1329,6 +1379,7 @@
     }
 
     function renderRoadmap() {
+      renderStatusChips();
       const lang = state.activeLang;
       const cfg = LANG_CONFIG[lang];
       const filtered = getFilteredLessons(lang);
@@ -1341,7 +1392,7 @@
       const todayISO = getLocalISODate();
 
       document.getElementById('filterSummaryText').innerHTML =
-        `Tìm thấy <strong class="text-slate-800 dark:text-slate-100">${totalItems}</strong> buổi học • Trang ${state.page}/${totalPages}`;
+        `<strong class="text-slate-800 dark:text-slate-100">${totalItems}</strong> buổi • Trang ${state.page}/${totalPages}`;
 
       const container = document.getElementById('lessonsContainer');
       if (pageItems.length === 0) {
@@ -1364,62 +1415,49 @@
         return `
           <article id="card-${lesson.id}" class="bg-white dark:bg-slate-900 rounded-2xl border ${
             isDone
-              ? 'border-emerald-300 dark:border-emerald-800/80'
+              ? 'border-emerald-300/80 dark:border-emerald-800/80'
               : isToday
-                ? 'border-indigo-400 dark:border-indigo-600 ring-1 ring-indigo-400/40'
+                ? 'border-indigo-400 dark:border-indigo-600 ring-1 ring-indigo-400/30'
                 : 'border-slate-200 dark:border-slate-800'
           } shadow-sm overflow-hidden transition-all">
 
-            <!-- Header Thẻ Buổi Học (Gọn: 1 nút Hoàn thành + 1 nút Mở/Thu gọn) -->
-            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDone ? 'bg-emerald-50/40 dark:bg-emerald-950/15' : ''}">
-              <div class="flex items-start gap-3 cursor-pointer flex-1 min-w-0" onclick="toggleLessonExpand('${lesson.id}')">
+            <!-- Header Thẻ Buổi Học Tối Giản: Click hàng để mở bài + 1 nút Xong bên phải -->
+            <div onclick="toggleLessonExpand('${lesson.id}')" class="cursor-pointer p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition ${isDone ? 'bg-emerald-50/30 dark:bg-emerald-950/10' : ''}">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="text-slate-400 text-sm font-bold shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-indigo-600' : ''}">›</span>
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${cfg.accentSoft} ${cfg.accentText}">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md ${cfg.accentSoft} ${cfg.accentText}">
                       Buổi #${lesson.session || '?'}
                     </span>
                     ${lesson.date ? `
-                      <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${
-                        isToday
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                        isToday ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                       }">
                         ${isToday ? '📅 Hôm nay · ' : ''}${formatDateVN(lesson.date)}
                       </span>
                     ` : ''}
-                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                      ${escapeHTML(lesson.phase)}
-                    </span>
+                    ${lesson.vocab.length > 0 ? `<span class="text-[11px] text-slate-400">${lesson.vocab.length} từ</span>` : ''}
                   </div>
 
-                  <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-snug ${isDone ? 'line-through decoration-emerald-500/60 opacity-85' : ''}">
+                  <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-snug truncate ${isDone ? 'line-through decoration-emerald-500/60 opacity-75' : ''}">
                     ${escapeHTML(lesson.title)}
                   </h3>
-                  ${lesson.summary ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">${escapeHTML(lesson.summary)}</p>` : ''}
                 </div>
               </div>
 
-              <!-- 2 nút hành động duy nhất -->
-              <div class="flex items-center justify-end gap-2 shrink-0">
-                <button
-                  onclick="toggleDayCompleted('${lesson.id}', '${lang}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    isDone
-                      ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                  }">
-                  ${isDone ? '✅ Đã hoàn thành' : '✓ Hoàn thành ngày này'}
-                </button>
-
-                <button
-                  onclick="toggleLessonExpand('${lesson.id}')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                  ${isExpanded ? '▲ Thu gọn' : `▼ Học ngay (${lesson.vocab.length} từ)`}
-                </button>
-              </div>
+              <button
+                onclick="event.stopPropagation(); toggleDayCompleted('${lesson.id}', '${lang}')"
+                class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  isDone
+                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                }">
+                ${isDone ? '✅ Đã xong' : '✓ Xong'}
+              </button>
             </div>
 
-            <!-- Nội dung chi tiết buổi học (Khi mở rộng) -->
+            <!-- Nội dung chi tiết buổi học (4 sub-tab gọn khi mở rộng) -->
             ${isExpanded ? renderLessonBody(lesson, lang) : ''}
           </article>
         `;
@@ -1429,14 +1467,40 @@
     }
 
     function renderLessonBody(lesson, lang) {
-      // 1. Từ vựng
-      const vocabHtml = lesson.vocab.length > 0 ? `
-        <div>
-          <div class="flex items-center justify-between mb-2.5">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              1. Từ vựng buổi học (${lesson.vocab.length} mục — bấm thẻ để đánh dấu Đã thuộc)
-            </h4>
+      const tabs = [
+        { key: 'vocab', label: `Từ vựng (${lesson.vocab.length})`, has: lesson.vocab.length > 0 },
+        { key: 'grammar', label: `Ngữ pháp (${lesson.grammar.length})`, has: lesson.grammar.length > 0 },
+        { key: 'practice', label: `Bài tập (${lesson.practice.length})`, has: lesson.practice.length > 0 },
+        { key: 'matrix', label: '4 Ngôn ngữ', has: lesson.matrix4.length > 0 }
+      ].filter(t => t.has);
+
+      if (tabs.length === 0) {
+        return `<div class="p-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">${escapeHTML(lesson.summary || 'Buổi ôn tập.')}</div>`;
+      }
+
+      let activeSub = state.lessonSubTabs[lesson.id];
+      if (!tabs.some(t => t.key === activeSub)) {
+        activeSub = tabs[0].key;
+      }
+
+      const subTabBar = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+            ${tabs.map(t => `
+              <button onclick="setLessonSubTab('${lesson.id}', '${t.key}')" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                t.key === activeSub
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }">${t.label}</button>
+            `).join('')}
           </div>
+          ${lesson.summary ? `<span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline truncate max-w-md">${escapeHTML(lesson.summary)}</span>` : ''}
+        </div>
+      `;
+
+      let panelHtml = '';
+      if (activeSub === 'vocab') {
+        panelHtml = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             ${lesson.vocab.map((v, idx) => {
               const vKey = getVocabKey(lang, lesson.id, v, idx);
@@ -1464,15 +1528,9 @@
               `;
             }).join('')}
           </div>
-        </div>
-      ` : '';
-
-      // 2. Ngữ pháp & Chiến thuật
-      const grammarHtml = lesson.grammar.length > 0 ? `
-        <div>
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-            2. Ngữ pháp & Chiến thuật thi
-          </h4>
+        `;
+      } else if (activeSub === 'grammar') {
+        panelHtml = `
           <ul class="space-y-2">
             ${lesson.grammar.map(g => `
               <li class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-700 dark:text-slate-200 flex items-start gap-2">
@@ -1481,15 +1539,9 @@
               </li>
             `).join('')}
           </ul>
-        </div>
-      ` : '';
-
-      // 3. Bài tập thực hành + Đáp án ẩn
-      const practiceHtml = lesson.practice.length > 0 ? `
-        <div>
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-            3. Bài tập thực hành
-          </h4>
+        `;
+      } else if (activeSub === 'practice') {
+        panelHtml = `
           <div class="space-y-2.5">
             ${lesson.practice.map((p, idx) => {
               const btnId = `pbtn-${lesson.id}-${idx}`;
@@ -1511,15 +1563,9 @@
               `;
             }).join('')}
           </div>
-        </div>
-      ` : '';
-
-      // 4. Bảng Tư duy nhìn 4 ngôn ngữ (matrix4)
-      const matrixHtml = lesson.matrix4.length > 0 ? `
-        <div>
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-            4. Tư duy nhìn 4 ngôn ngữ (Đối chiếu nhanh)
-          </h4>
+        `;
+      } else if (activeSub === 'matrix') {
+        panelHtml = `
           <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table class="w-full text-left text-xs sm:text-sm">
               <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
@@ -1542,15 +1588,13 @@
               </tbody>
             </table>
           </div>
-        </div>
-      ` : '';
+        `;
+      }
 
       return `
-        <div class="p-4 sm:p-5 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-5 bg-white dark:bg-slate-900">
-          ${vocabHtml}
-          ${grammarHtml}
-          ${practiceHtml}
-          ${matrixHtml}
+        <div class="p-4 pt-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+          ${subTabBar}
+          ${panelHtml}
         </div>
       `;
     }
@@ -1609,7 +1653,6 @@
       state.filters.search = document.getElementById('searchInput').value;
       state.filters.phase = document.getElementById('phaseFilter').value;
       state.filters.month = document.getElementById('monthFilter').value;
-      state.filters.status = document.getElementById('statusFilter').value;
       state.filters.sort = document.getElementById('sortFilter').value;
       state.page = 1;
       renderRoadmap();
@@ -1626,7 +1669,6 @@
       document.getElementById('searchInput').value = '';
       document.getElementById('phaseFilter').value = 'all';
       document.getElementById('monthFilter').value = 'all';
-      document.getElementById('statusFilter').value = 'all';
       document.getElementById('sortFilter').value = 'asc';
       state.page = 1;
       if (shouldRender) renderRoadmap();
@@ -2317,8 +2359,14 @@
     function renderExamsAndDrillsView() {
       const runner = document.getElementById('examDrillRunner');
       const overview = document.getElementById('examDrillOverview');
+      const inRunner = Boolean(state.activeExam || state.activeDrill);
+      const navEl = document.getElementById('mainTabsNav');
+      if (navEl && state.mainTab !== 'hub') {
+        navEl.classList.toggle('hidden', inRunner);
+      }
+      renderDashboard();
 
-      if (state.activeExam || state.activeDrill) {
+      if (inRunner) {
         overview.classList.add('hidden');
         runner.classList.remove('hidden');
         runner.innerHTML = state.activeExam ? renderExamRunnerHTML(state.activeExam) : renderDrillRunnerHTML(state.activeDrill);
@@ -2494,17 +2542,66 @@
       if (menu && !menu.classList.contains('hidden') && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
         menu.classList.add('hidden');
       }
+      const fPop = document.getElementById('filterPopover');
+      const fBtn = document.getElementById('btnFilterPopover');
+      if (fPop && !fPop.classList.contains('hidden') && fBtn && !fBtn.contains(e.target) && !fPop.contains(e.target)) {
+        fPop.classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
+      if (e.key === 'Escape') {
+        closeDataMenu();
+        closeFilterPopover();
+        closeModal();
+        if (isTyping && e.target.blur) e.target.blur();
+        return;
+      }
+
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (state.mainTab === 'hub' && ['1', '2', '3', '4'].includes(e.key)) {
+        const lang = LANG_ORDER[parseInt(e.key, 10) - 1];
+        if (lang) openLanguageBranch(lang);
+        return;
+      }
+
+      if (state.mainTab === 'roadmap' && e.key === '/') {
+        e.preventDefault();
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl) searchEl.focus();
+        return;
+      }
+
+      if (state.mainTab === 'review' && state.reviewDeck.length > 0) {
+        if (e.key === ' ') {
+          e.preventDefault();
+          flipFlashcard();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          moveFlashcard(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          moveFlashcard(1);
+        } else if (e.key === 'm' || e.key === 'M' || e.key === 'Enter') {
+          e.preventDefault();
+          const card = state.reviewDeck[state.reviewIndex];
+          if (card) toggleMasteredInReview(card.vKey);
+        }
+      }
     });
 
     function setMainTab(tab) {
       state.mainTab = tab;
       const isHub = tab === 'hub';
+      const inRunner = Boolean(state.activeExam || state.activeDrill) && tab === 'exams';
 
       document.getElementById('view-hub').classList.toggle('hidden', !isHub);
-      document.getElementById('dashboardSection').classList.toggle('hidden', isHub || tab === 'today');
-      document.getElementById('mainTabsNav').classList.toggle('hidden', isHub);
-      document.getElementById('btnBackHub').classList.toggle('hidden', isHub);
-      document.getElementById('btnQuickToday').classList.toggle('hidden', tab === 'today');
+      document.getElementById('mainTabsNav').classList.toggle('hidden', isHub || inRunner);
+      document.getElementById('btnQuickToday').classList.toggle('hidden', !isHub);
 
       ['today', 'roadmap', 'review', 'exams'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -2512,7 +2609,7 @@
 
       document.querySelectorAll('.main-tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tab;
-        btn.className = `main-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+        btn.className = `main-tab-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
           isActive
             ? 'bg-slate-900 text-white dark:bg-indigo-600 shadow-sm'
             : 'text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800'
@@ -2536,12 +2633,16 @@
       const isDark = saved ? saved === 'dark' : prefersDark;
       document.documentElement.classList.toggle('dark', isDark);
       document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      const lbl = document.getElementById('themeMenuLabel');
+      if (lbl) lbl.textContent = isDark ? 'Giao diện Sáng' : 'Giao diện Tối';
     }
 
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
       document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      const lbl = document.getElementById('themeMenuLabel');
+      if (lbl) lbl.textContent = isDark ? 'Giao diện Sáng' : 'Giao diện Tối';
     }
 
     function showToast(message, type = 'info') {
