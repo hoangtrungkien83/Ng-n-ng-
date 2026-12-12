@@ -211,7 +211,16 @@
             <button id="btnDataMenu" onclick="toggleDataMenu(event)" title="Cài đặt & Dữ liệu" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm transition">
               ⚙️
             </button>
-            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50">
+            <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl p-2 z-50">
+              <div class="px-2 py-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">🛡️ Test chốt buổi</div>
+                <div id="gateModeMenuBtns" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
+                  <button onclick="setGateMode('strict')" data-gate-mode="strict" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">⚡ Nghiêm túc</button>
+                  <button onclick="setGateMode('hardcore')" data-gate-mode="hardcore" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">💀 Địa ngục</button>
+                  <button onclick="setGateMode('off')" data-gate-mode="off" class="gate-mode-btn py-1.5 px-1 rounded-lg transition">🔓 Tắt</button>
+                </div>
+              </div>
+              <div class="my-1.5 border-t border-slate-100 dark:border-slate-800"></div>
               <button onclick="toggleTheme()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
                 <span class="flex items-center gap-2"><span id="themeIcon">🌙</span><span id="themeMenuLabel">Giao diện Tối</span></span>
               </button>
@@ -485,6 +494,15 @@
   </div>
 
   <!-- =====================================================================
+       GATEKEEPER TEST MODAL (KIỂM TRA CHỐT BUỔI 2 CẤP ĐỘ: NGHIÊM TÚC / ĐỊA NGỤC)
+       ===================================================================== -->
+  <div id="gateTestModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div id="gateTestCard" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 max-w-2xl w-full p-5 sm:p-6 shadow-2xl my-auto">
+      <!-- Render bằng JS -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
        3. LOGIC ỨNG DỤNG (STATE, STORAGE, STATS, RENDERING, BACKUP)
        ===================================================================== -->
   <script>
@@ -586,6 +604,7 @@
     const STORAGE_KEYS = {
       completedDays: 'lang_nb_completed_days', // { [lessonId]: { completedAt: ISOString } }
       makeupDays: 'lang_nb_makeup_days',       // { [lessonId]: { markedAt: ISOString, lang } }
+      gateMode: 'lang_nb_gate_mode',           // 'strict' | 'hardcore' | 'off'
       mastered: 'lang_nb_mastered',            // { [vocabKey]: true }
       examHistory: 'lang_nb_exam_history',
       examDrafts: 'lang_nb_exam_drafts_v2',
@@ -619,6 +638,9 @@
       selectedDate: getLocalISODate(),
       completedDays: safeLoadJSON(STORAGE_KEYS.completedDays, {}),
       makeupDays: safeLoadJSON(STORAGE_KEYS.makeupDays, {}),
+      gateMode: localStorage.getItem(STORAGE_KEYS.gateMode) || 'strict',
+      gateTest: null,
+      gateCooldowns: {},
       mastered: safeLoadJSON(STORAGE_KEYS.mastered, {}),
       expandedLessons: {}, // { [lessonId]: true }
       lessonSubTabs: {},   // { [lessonId]: 'vocab' | 'grammar' | 'practice' | 'matrix' }
@@ -1012,7 +1034,66 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function toggleDayCompleted(lessonId, lang) {
+    function getCompletionBtnLabel(isDone, isMakeup) {
+      if (isDone) return '✅ Đã xong';
+      if (state.gateMode === 'hardcore') return isMakeup ? '💀 Thi bù' : '💀 Thi qua buổi';
+      if (state.gateMode === 'strict') return isMakeup ? '🔥 Thi bù' : '🔥 Thi qua buổi';
+      return isMakeup ? '✓ Học bù' : '✓ Xong';
+    }
+
+    function handleLessonCompleteAction(lessonId, lang) {
+      const isDone = Boolean(state.completedDays[lessonId]);
+      if (isDone) {
+        if (state.gateMode === 'off') {
+          toggleDayCompleted(lessonId, lang);
+        } else {
+          openConfirmModal(
+            'Gỡ dấu hoàn thành',
+            'Buổi học này đã vượt qua kiểm tra. Bạn chắc chắn muốn gỡ dấu hoàn thành để học/thi lại?',
+            () => toggleDayCompleted(lessonId, lang)
+          );
+        }
+        return;
+      }
+
+      if (state.gateMode === 'off') {
+        toggleDayCompleted(lessonId, lang);
+      } else {
+        openGateTest(lessonId, lang);
+      }
+    }
+
+    function setGateMode(mode) {
+      if (!['strict', 'hardcore', 'off'].includes(mode)) return;
+      state.gateMode = mode;
+      try { localStorage.setItem(STORAGE_KEYS.gateMode, mode); } catch (e) {}
+      renderGateModeMenu();
+      renderAll();
+      const labels = {
+        strict: '⚡ Đã bật Test chốt buổi: Mức 1 (Nghiêm túc)',
+        hardcore: '💀 Đã bật Test chốt buổi: Mức 2 (Địa ngục)',
+        off: '🔓 Đã tắt cổng Test (cho phép tích trực tiếp)'
+      };
+      showToast(labels[mode], 'info');
+    }
+
+    function renderGateModeMenu() {
+      document.querySelectorAll('.gate-mode-btn').forEach(btn => {
+        const m = btn.dataset.gateMode;
+        const active = m === state.gateMode;
+        btn.className = `gate-mode-btn py-1.5 px-1 rounded-lg transition ${
+          active
+            ? (m === 'hardcore'
+                ? 'bg-rose-600 text-white shadow-sm'
+                : m === 'strict'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm')
+            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+        }`;
+      });
+    }
+
+    function toggleDayCompleted(lessonId, lang, meta = null) {
       const wasMakeup = Boolean(state.makeupDays[lessonId]);
       if (state.completedDays[lessonId]) {
         delete state.completedDays[lessonId];
@@ -1020,7 +1101,8 @@
       } else {
         state.completedDays[lessonId] = {
           completedAt: new Date().toISOString(),
-          lang
+          lang,
+          ...(meta || {})
         };
         if (wasMakeup) {
           delete state.makeupDays[lessonId];
@@ -1366,12 +1448,12 @@
                 ` : ''}
               </div>
 
-              <button onclick="toggleDayCompleted('${lesson.id}', '${lang}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
+              <button onclick="handleLessonCompleteAction('${lesson.id}', '${lang}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
                 isDone
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                   : 'bg-white hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700'
               }">
-                <span>${isDone ? '✅ Đã xong' : '✓ Xong'}</span>
+                <span>${getCompletionBtnLabel(isDone, isMakeup || isLessonOverdue(lesson))}</span>
               </button>
             </div>
           </div>
@@ -1555,15 +1637,17 @@
               </div>
 
               <button
-                onclick="event.stopPropagation(); toggleDayCompleted('${lesson.id}', '${lang}')"
+                onclick="event.stopPropagation(); handleLessonCompleteAction('${lesson.id}', '${lang}')"
                 class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   isDone
                     ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                    : isMakeup
-                      ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                    : state.gateMode === 'hardcore'
+                      ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'
+                      : isMakeup
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                 }">
-                ${isDone ? '✅ Đã xong' : (isMakeup ? '✓ Học bù' : '✓ Xong')}
+                ${getCompletionBtnLabel(isDone, isMakeup)}
               </button>
             </div>
 
@@ -2580,6 +2664,7 @@
         data: {
           [STORAGE_KEYS.completedDays]: state.completedDays,
           [STORAGE_KEYS.makeupDays]: state.makeupDays,
+          [STORAGE_KEYS.gateMode]: state.gateMode,
           [STORAGE_KEYS.mastered]: state.mastered,
           [STORAGE_KEYS.examHistory]: safeLoadJSON(STORAGE_KEYS.examHistory, {}),
           [STORAGE_KEYS.examDrafts]: safeLoadJSON(STORAGE_KEYS.examDrafts, {}),
@@ -2622,6 +2707,11 @@
                 state.makeupDays = data[STORAGE_KEYS.makeupDays];
                 safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
               }
+              if (data[STORAGE_KEYS.gateMode]) {
+                state.gateMode = data[STORAGE_KEYS.gateMode];
+                try { localStorage.setItem(STORAGE_KEYS.gateMode, state.gateMode); } catch (err) {}
+                renderGateModeMenu();
+              }
               if (data[STORAGE_KEYS.mastered]) {
                 state.mastered = data[STORAGE_KEYS.mastered];
                 safeSaveJSON(STORAGE_KEYS.mastered, state.mastered);
@@ -2650,6 +2740,725 @@
         }
       };
       reader.readAsText(file);
+    }
+
+    /* ---------------------------------------------------------------------
+       L2. GATEKEEPER TEST ENGINE (KIỂM TRA CHỐT BUỔI 2 MỨC: NGHIÊM TÚC / ĐỊA NGỤC)
+       --------------------------------------------------------------------- */
+    let gateTimerHandle = null;
+    let gateCooldownHandle = null;
+
+    function stopGateTimer() {
+      if (gateTimerHandle) { clearInterval(gateTimerHandle); gateTimerHandle = null; }
+      if (gateCooldownHandle) { clearInterval(gateCooldownHandle); gateCooldownHandle = null; }
+      stopStudyAudio();
+    }
+
+    function normalizeGateAnswer(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[.,!?;:'"~`。、！？「」『』]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function getAcceptedGateAnswers(rawWord) {
+      const w = String(rawWord || '').trim();
+      const set = new Set();
+      if (!w) return [];
+      set.add(normalizeGateAnswer(w));
+      const noParen = w.replace(/\s*\([^)]*\)/g, '').trim();
+      if (noParen) set.add(normalizeGateAnswer(noParen));
+      w.split('/').forEach(part => {
+        const clean = part.replace(/\s*\([^)]*\)/g, '').trim();
+        if (clean) set.add(normalizeGateAnswer(clean));
+      });
+      return [...set].filter(Boolean);
+    }
+
+    function shuffleArr(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeRegExpStr(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function makeClozePrompt(example, word) {
+      if (!example || !word) return null;
+      const base = word.replace(/\s*\([^)]*\)/g, '').split('/')[0].trim();
+      if (!base || base.length < 2) return null;
+      const re = new RegExp(escapeRegExpStr(base), 'i');
+      if (!re.test(example)) return null;
+      return {
+        sentence: example.replace(re, '______'),
+        answerWord: base
+      };
+    }
+
+    function buildGateTestQuestions(lesson, lang, mode) {
+      const allLessons = getNormalizedLessons(lang);
+      const isHardcore = mode === 'hardcore';
+      const speechMap = { kr: 'ko-KR', zh: 'zh-CN', en: 'en-US', ja: 'ja-JP' };
+      const speechLang = speechMap[lang] || 'en-US';
+
+      // Pool từ vựng hiện tại + các buổi trước đó (đòi nợ cũ)
+      const prevLessons = allLessons
+        .filter(l => l.id !== lesson.id && ((l.session || 0) < (lesson.session || 9999)))
+        .sort((a, b) => (b.session || 0) - (a.session || 0));
+
+      const currentItems = (lesson.vocab || []).map((v, idx) => ({
+        ...v,
+        vKey: getVocabKey(lang, lesson.id, v, idx),
+        session: lesson.session,
+        isOldDebt: false
+      }));
+
+      // Bốc từ cũ: ưu tiên N-1, N-3, hoặc các buổi gần nhất
+      const oldPool = [];
+      prevLessons.slice(0, 12).forEach(pl => {
+        (pl.vocab || []).forEach((v, idx) => {
+          oldPool.push({
+            ...v,
+            vKey: getVocabKey(lang, pl.id, v, idx),
+            session: pl.session,
+            isOldDebt: true
+          });
+        });
+      });
+
+      const distractorPool = [];
+      allLessons.forEach(al => {
+        (al.vocab || []).forEach(v => {
+          if (v.word) distractorPool.push(v.word);
+        });
+      });
+
+      // Nếu buổi hiện tại là buổi ôn tập không có vocab riêng -> lấy 8 từ từ các buổi trước
+      let sourceItems = currentItems.length > 0 ? shuffleArr(currentItems) : shuffleArr(oldPool).slice(0, 8);
+      if (currentItems.length > 0 && oldPool.length > 0) {
+        const oldCount = isHardcore ? Math.min(5, oldPool.length) : Math.min(3, oldPool.length);
+        const pickedOld = shuffleArr(oldPool).slice(0, oldCount);
+        sourceItems = shuffleArr([...sourceItems, ...pickedOld]);
+      }
+
+      // Giới hạn hợp lý nếu một buổi quá dài (~10–15 câu)
+      if (!isHardcore && sourceItems.length > 14) {
+        sourceItems = sourceItems.slice(0, 14);
+      } else if (isHardcore && sourceItems.length > 15) {
+        sourceItems = sourceItems.slice(0, 15);
+      }
+
+      const questions = [];
+      let clozeUsed = 0;
+
+      sourceItems.forEach((item, idx) => {
+        const cloze = makeClozePrompt(item.example, item.word);
+        if (isHardcore) {
+          // Mức 2 (Địa ngục): 100% tự gõ
+          const useCloze = cloze && idx % 3 === 1;
+          questions.push({
+            qId: `gt-${idx}`,
+            kind: 'typing',
+            subtype: useCloze ? 'cloze' : 'recall',
+            prompt: useCloze ? `Điền từ còn thiếu vào câu:` : `Gõ đúng từ/cụm tiếng ${LANG_CONFIG[lang].name.replace('Tiếng ', '')}:`,
+            cue: useCloze ? cloze.sentence : item.meaning,
+            subCue: useCloze ? `Nghĩa gợi ý: ${item.meaning}` : `${item.word.length} ký tự (không dùng phiên âm)`,
+            answer: useCloze ? cloze.answerWord : item.word,
+            accepted: useCloze ? getAcceptedGateAnswers(cloze.answerWord) : getAcceptedGateAnswers(item.word),
+            audioText: item.word,
+            speechLang,
+            audioUsed: 0,
+            maxAudio: 1,
+            isOldDebt: item.isOldDebt,
+            oldSession: item.session,
+            vKey: item.vKey,
+            meaning: item.meaning
+          });
+        } else {
+          // Mức 1 (Nghiêm túc): Trộn Cloze (tối đa 3 câu) + Trắc nghiệm 4 đáp án nhiễu cao
+          if (cloze && clozeUsed < 3 && (lang === 'en' || idx % 4 === 2)) {
+            clozeUsed++;
+            questions.push({
+              qId: `gt-${idx}`,
+              kind: 'typing',
+              subtype: 'cloze',
+              prompt: 'Điền từ đúng vào chỗ trống trong câu ví dụ:',
+              cue: cloze.sentence,
+              subCue: `Nghĩa: ${item.meaning}`,
+              answer: cloze.answerWord,
+              accepted: getAcceptedGateAnswers(cloze.answerWord),
+              audioText: item.example,
+              speechLang,
+              audioUsed: 0,
+              maxAudio: 3,
+              isOldDebt: item.isOldDebt,
+              oldSession: item.session,
+              vKey: item.vKey,
+              meaning: item.meaning
+            });
+          } else {
+            const wrongs = shuffleArr(
+              [...new Set(distractorPool.filter(w => normalizeGateAnswer(w) !== normalizeGateAnswer(item.word)))]
+            ).slice(0, 3);
+            const opts = shuffleArr([item.word, ...wrongs]);
+            questions.push({
+              qId: `gt-${idx}`,
+              kind: 'mcq',
+              subtype: 'vocab',
+              prompt: 'Chọn đúng từ tương ứng với nghĩa sau (ẩn phiên âm):',
+              cue: item.meaning,
+              subCue: item.example ? `Ngữ cảnh: ${makeClozePrompt(item.example, item.word)?.sentence || ''}` : '',
+              options: opts,
+              correctIdx: opts.indexOf(item.word),
+              answer: item.word,
+              audioText: item.word,
+              speechLang,
+              audioUsed: 0,
+              maxAudio: 3,
+              isOldDebt: item.isOldDebt,
+              oldSession: item.session,
+              vKey: item.vKey,
+              meaning: item.meaning
+            });
+          }
+        }
+      });
+
+      // Mức 1: Bổ sung thêm 1 câu đối chiếu chéo 4 ngôn ngữ nếu buổi có matrix4 và đủ đáp án nhiễu
+      if (!isHardcore && Array.isArray(lesson.matrix4) && lesson.matrix4.length > 0 && distractorPool.length >= 4) {
+        const row = lesson.matrix4[Math.floor(Math.random() * lesson.matrix4.length)];
+        const targetRaw = row[lang] || '';
+        const targetWord = targetRaw.replace(/\s*\([^)]*\)/g, '').trim();
+        const cueLang = lang === 'en' ? 'kr' : 'en';
+        if (targetWord && row[cueLang]) {
+          const wrongs = shuffleArr(
+            [...new Set(distractorPool.filter(w => normalizeGateAnswer(w) !== normalizeGateAnswer(targetWord)))]
+          ).slice(0, 3);
+          const opts = shuffleArr([targetWord, ...wrongs]);
+          questions.push({
+            qId: `gt-m4`,
+            kind: 'mcq',
+            subtype: 'matrix4',
+            prompt: `Đối chiếu 4 ngôn ngữ — Tìm từ tương ứng với "${row[cueLang]}":`,
+            cue: row[cueLang],
+            subCue: 'Liên kết 4 ngôn ngữ (matrix4)',
+            options: opts,
+            correctIdx: opts.indexOf(targetWord),
+            answer: targetWord,
+            audioText: targetWord,
+            speechLang,
+            audioUsed: 0,
+            maxAudio: 2,
+            isOldDebt: false,
+            oldSession: lesson.session,
+            vKey: null,
+            meaning: row[cueLang]
+          });
+        }
+      }
+
+      return questions;
+    }
+
+    function openGateTest(lessonId, lang) {
+      const lesson = getNormalizedLessons(lang).find(l => l.id === lessonId);
+      if (!lesson) return;
+      stopGateTimer();
+
+      const previewMode = state.gateMode === 'hardcore' ? 'hardcore' : 'strict';
+      state.gateTest = {
+        lesson,
+        lang,
+        mode: previewMode,
+        phase: 'briefing', // 'briefing' | 'running' | 'result'
+        round: 'main',     // 'main' | 'penalty'
+        questions: buildGateTestQuestions(lesson, lang, previewMode),
+        penaltyQueue: [],
+        pos: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        mistakes: [],
+        lostMastered: [],
+        feedback: null,
+        typedValue: '',
+        secLeft: previewMode === 'hardcore' ? 8 : 12,
+        passed: false,
+        failReason: ''
+      };
+
+      const modal = document.getElementById('gateTestModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderGateTestModal();
+    }
+
+    function switchGateBriefMode(mode) {
+      const gt = state.gateTest;
+      if (!gt || gt.phase !== 'briefing') return;
+      if (mode === 'off') {
+        setGateMode('off');
+        const lid = gt.lesson.id;
+        const lng = gt.lang;
+        closeGateTest();
+        toggleDayCompleted(lid, lng);
+        return;
+      }
+      state.gateMode = mode;
+      try { localStorage.setItem(STORAGE_KEYS.gateMode, mode); } catch (e) {}
+      renderGateModeMenu();
+      gt.mode = mode;
+      gt.questions = buildGateTestQuestions(gt.lesson, gt.lang, mode);
+      gt.secLeft = mode === 'hardcore' ? 8 : 12;
+      renderGateTestModal();
+    }
+
+    function startActiveGateTest() {
+      const gt = state.gateTest;
+      if (!gt) return;
+      const cdUntil = state.gateCooldowns[gt.lesson.id] || 0;
+      if (gt.mode === 'hardcore' && cdUntil > Date.now()) {
+        showToast('Đang trong thời gian ôn lại trước khi thi lại Địa ngục!', 'info');
+        return;
+      }
+      gt.phase = 'running';
+      gt.round = 'main';
+      gt.questions = buildGateTestQuestions(gt.lesson, gt.lang, gt.mode);
+      gt.penaltyQueue = [];
+      gt.pos = 0;
+      gt.correctCount = 0;
+      gt.wrongCount = 0;
+      gt.mistakes = [];
+      gt.lostMastered = [];
+      gt.feedback = null;
+      gt.typedValue = '';
+      startGateQuestionTimer();
+      renderGateTestModal();
+    }
+
+    function getActiveGateQuestion() {
+      const gt = state.gateTest;
+      if (!gt) return null;
+      return gt.round === 'penalty' ? gt.penaltyQueue[0] : gt.questions[gt.pos];
+    }
+
+    function startGateQuestionTimer() {
+      stopGateTimer();
+      const gt = state.gateTest;
+      if (!gt || gt.phase !== 'running') return;
+      gt.secLeft = gt.mode === 'hardcore' ? 8 : 12;
+      gateTimerHandle = setInterval(() => {
+        const curGt = state.gateTest;
+        if (!curGt || curGt.phase !== 'running' || curGt.feedback) return;
+        curGt.secLeft--;
+        const timerEl = document.getElementById('gateTimerSec');
+        const barEl = document.getElementById('gateTimerBar');
+        const maxSec = curGt.mode === 'hardcore' ? 8 : 12;
+        if (timerEl) timerEl.textContent = `${Math.max(0, curGt.secLeft)}s`;
+        if (barEl) barEl.style.width = `${Math.max(0, Math.round((curGt.secLeft / maxSec) * 100))}%`;
+        if (curGt.secLeft <= 0) {
+          recordGateAnswer(false, '(Hết giờ)');
+        }
+      }, 1000);
+    }
+
+    function playGateAudio() {
+      const gt = state.gateTest;
+      const q = getActiveGateQuestion();
+      if (!gt || !q || !q.audioText) return;
+      if (gt.mode === 'hardcore' && q.audioUsed >= q.maxAudio) return;
+      q.audioUsed++;
+      speakStudyAudio(q.audioText, q.speechLang, 1.0);
+      if (gt.mode === 'hardcore') {
+        const btn = document.getElementById('gateAudioBtn');
+        if (btn && q.audioUsed >= q.maxAudio) {
+          btn.disabled = true;
+          btn.classList.add('opacity-40');
+          btn.textContent = '🔇 Đã dùng hết 1 lượt nghe';
+        }
+      }
+    }
+
+    function answerGateMCQ(optIdx) {
+      const gt = state.gateTest;
+      const q = getActiveGateQuestion();
+      if (!gt || !q || gt.feedback || q.kind !== 'mcq') return;
+      const picked = q.options[optIdx];
+      const ok = optIdx === q.correctIdx;
+      recordGateAnswer(ok, picked);
+    }
+
+    function submitGateTyping() {
+      const gt = state.gateTest;
+      const q = getActiveGateQuestion();
+      if (!gt || !q || gt.feedback || q.kind !== 'typing') return;
+      const inp = document.getElementById('gateTypingInput');
+      const val = inp ? inp.value : gt.typedValue;
+      const norm = normalizeGateAnswer(val);
+      if (!norm) {
+        showToast('Hãy nhập đáp án trước khi gửi!', 'info');
+        return;
+      }
+      const ok = q.accepted.includes(norm);
+      recordGateAnswer(ok, val.trim());
+    }
+
+    function recordGateAnswer(isCorrect, userAnswerText) {
+      stopGateTimer();
+      const gt = state.gateTest;
+      const q = getActiveGateQuestion();
+      if (!gt || !q) return;
+
+      if (gt.round === 'main') {
+        if (isCorrect) {
+          gt.correctCount++;
+        } else {
+          gt.wrongCount++;
+          gt.mistakes.push({
+            cue: q.meaning || q.cue,
+            expected: q.answer,
+            got: userAnswerText,
+            isOldDebt: q.isOldDebt,
+            oldSession: q.oldSession
+          });
+          // Đòi nợ cũ: sai từ cũ -> gỡ Đã thuộc
+          if (q.isOldDebt && q.vKey && state.mastered[q.vKey]) {
+            delete state.mastered[q.vKey];
+            safeSaveJSON(STORAGE_KEYS.mastered, state.mastered);
+            gt.lostMastered.push(`${q.answer} (Buổi #${q.oldSession})`);
+          }
+          // Đẩy vào vòng phạt (Mức 1)
+          if (gt.mode === 'strict') {
+            gt.penaltyQueue.push({ ...q, audioUsed: 0 });
+          }
+        }
+      } else {
+        // Vòng phạt Sạch lỗi: sai lại -> đẩy về cuối hàng chờ phạt
+        const popped = gt.penaltyQueue.shift();
+        if (!isCorrect && popped) {
+          gt.penaltyQueue.push({ ...popped, audioUsed: 0 });
+        }
+      }
+
+      gt.feedback = {
+        ok: isCorrect,
+        expected: q.answer,
+        got: userAnswerText
+      };
+
+      // Hardcore Fail-Fast: sai >= 2 câu là rớt ngay!
+      if (gt.mode === 'hardcore' && gt.wrongCount >= 2) {
+        finishGateTest(false, 'Sai quá 1 câu trong chế độ 💀 Địa ngục.');
+        return;
+      }
+
+      renderGateTestModal();
+    }
+
+    function nextGateQuestion() {
+      const gt = state.gateTest;
+      if (!gt || !gt.feedback) return;
+      gt.feedback = null;
+      gt.typedValue = '';
+
+      if (gt.round === 'main') {
+        gt.pos++;
+        if (gt.pos >= gt.questions.length) {
+          const total = gt.questions.length;
+          const pct = total ? Math.round((gt.correctCount / total) * 100) : 100;
+          if (gt.mode === 'strict') {
+            if (pct < 85) {
+              finishGateTest(false, `Chỉ đạt ${pct}% (${gt.correctCount}/${total}) — Cần tối thiểu 85%.`);
+              return;
+            }
+            if (gt.penaltyQueue.length > 0) {
+              gt.round = 'penalty';
+              showToast(`⚡ Đạt ${pct}%! Bây giờ vượt Vòng phạt (${gt.penaltyQueue.length} câu sai) để chốt buổi.`, 'info');
+              startGateQuestionTimer();
+              renderGateTestModal();
+              return;
+            }
+            finishGateTest(true, '');
+            return;
+          } else {
+            // Hardcore reached end with <= 1 mistake
+            finishGateTest(true, '');
+            return;
+          }
+        }
+      } else {
+        // Vòng phạt
+        if (gt.penaltyQueue.length === 0) {
+          finishGateTest(true, '');
+          return;
+        }
+      }
+
+      startGateQuestionTimer();
+      renderGateTestModal();
+    }
+
+    function finishGateTest(passed, failReason) {
+      stopGateTimer();
+      const gt = state.gateTest;
+      if (!gt) return;
+      gt.phase = 'result';
+      gt.passed = passed;
+      gt.failReason = failReason;
+
+      const total = gt.questions.length;
+      const pct = total ? Math.round((gt.correctCount / total) * 100) : 100;
+
+      if (passed) {
+        toggleDayCompleted(gt.lesson.id, gt.lang, { gateMode: gt.mode, gateScorePct: pct });
+      } else {
+        // Tự động ghi vào danh sách Học bù nếu chưa trễ & chưa đánh dấu
+        if (!state.completedDays[gt.lesson.id] && !isLessonOverdue(gt.lesson) && !state.makeupDays[gt.lesson.id]) {
+          state.makeupDays[gt.lesson.id] = { markedAt: new Date().toISOString(), lang: gt.lang };
+          safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
+        }
+        if (gt.mode === 'hardcore') {
+          state.gateCooldowns[gt.lesson.id] = Date.now() + 15000;
+          gateCooldownHandle = setInterval(() => {
+            const left = Math.ceil(((state.gateCooldowns[gt.lesson.id] || 0) - Date.now()) / 1000);
+            const btn = document.getElementById('gateRetryBtn');
+            if (!btn) { clearInterval(gateCooldownHandle); gateCooldownHandle = null; return; }
+            if (left <= 0) {
+              clearInterval(gateCooldownHandle);
+              gateCooldownHandle = null;
+              btn.disabled = false;
+              btn.textContent = '🔄 Thi lại từ đầu';
+            } else {
+              btn.disabled = true;
+              btn.textContent = `⏳ Ôn lại (${left}s)...`;
+            }
+          }, 500);
+        }
+        renderAll();
+      }
+
+      renderGateTestModal();
+    }
+
+    function closeGateTest() {
+      stopGateTimer();
+      state.gateTest = null;
+      const modal = document.getElementById('gateTestModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderGateTestModal() {
+      const gt = state.gateTest;
+      const card = document.getElementById('gateTestCard');
+      if (!gt || !card) return;
+      const cfg = LANG_CONFIG[gt.lang];
+
+      if (gt.phase === 'briefing') {
+        const isHard = gt.mode === 'hardcore';
+        const cdLeft = Math.max(0, Math.ceil(((state.gateCooldowns[gt.lesson.id] || 0) - Date.now()) / 1000));
+        card.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  ${cfg.flag} ${cfg.name} · Buổi #${gt.lesson.session}
+                </div>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                  Kiểm tra chốt buổi (Khóa hoàn thành)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(gt.lesson.title)}</p>
+              </div>
+              <button onclick="closeGateTest()" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✕</button>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-slate-500 mb-1.5">Chọn cấp độ kiểm tra:</div>
+              <div class="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                <button onclick="switchGateBriefMode('strict')" class="py-2 px-2 rounded-xl transition ${gt.mode === 'strict' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">⚡ Mức 1: Nghiêm túc</button>
+                <button onclick="switchGateBriefMode('hardcore')" class="py-2 px-2 rounded-xl transition ${gt.mode === 'hardcore' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">💀 Mức 2: Địa ngục</button>
+                <button onclick="switchGateBriefMode('off')" class="py-2 px-2 rounded-xl transition text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-700">🔓 Tắt (Tích thẳng)</button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl p-4 border ${isHard ? 'bg-rose-50/70 border-rose-200 dark:bg-rose-950/30 dark:border-rose-800' : 'bg-indigo-50/70 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800'} space-y-2 text-xs sm:text-sm">
+              <div class="font-extrabold ${isHard ? 'text-rose-800 dark:text-rose-200' : 'text-indigo-900 dark:text-indigo-200'}">
+                ${isHard ? '💀 Luật Địa ngục (Hardcore Mode)' : '⚡ Luật Nghiêm túc (Standard Gate)'}
+              </div>
+              <ul class="space-y-1 text-slate-700 dark:text-slate-300 text-xs">
+                <li>• Tổng câu hỏi: <strong>${gt.questions.length} câu</strong> (đã trộn từ cũ "đòi nợ", ẩn phiên âm).</li>
+                <li>• Hình thức: ${isHard ? '<strong>100% tự gõ</strong> mặt chữ + tối đa 1 lần nghe/câu.' : 'Trắc nghiệm nhiễu cao + Điền từ ví dụ + Đối chiếu 4 ngôn ngữ.'}</li>
+                <li>• Thời gian: <strong>${isHard ? '8 giây / câu' : '12 giây / câu'}</strong> — hết giờ tính sai.</li>
+                <li>• Điều kiện qua: ${isHard ? '<strong>Sai tối đa 1 câu</strong> (sai 2 câu rớt ngay).' : 'Đạt <strong>≥ 85%</strong> và vượt qua <strong>Vòng phạt Sạch lỗi</strong>.'}</li>
+              </ul>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button onclick="closeGateTest()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Ôn lại bài trước</button>
+              <button onclick="startActiveGateTest()" ${isHard && cdLeft > 0 ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white shadow-md transition ${isHard ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'} disabled:opacity-50">
+                ${isHard && cdLeft > 0 ? `⏳ Chờ ôn lại (${cdLeft}s)` : '🔥 Bắt đầu kiểm tra'}
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (gt.phase === 'result') {
+        const total = gt.questions.length;
+        const pct = total ? Math.round((gt.correctCount / total) * 100) : 100;
+        card.innerHTML = `
+          <div class="space-y-4">
+            <div class="rounded-2xl p-5 text-center border ${gt.passed ? 'bg-emerald-50 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800' : 'bg-rose-50 border-rose-300 dark:bg-rose-950/30 dark:border-rose-800'}">
+              <div class="text-3xl mb-1">${gt.passed ? '🏆' : '💥'}</div>
+              <h3 class="text-lg sm:text-xl font-black ${gt.passed ? 'text-emerald-800 dark:text-emerald-200' : 'text-rose-800 dark:text-rose-200'}">
+                ${gt.passed ? `ĐẬU CHỐT BUỔI #${gt.lesson.session}!` : `RỚT BÀI TEST — CHƯA ĐƯỢC TÍCH XONG`}
+              </h3>
+              <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 mt-1">
+                Kết quả vòng chính: <strong>${gt.correctCount}/${total} (${pct}%)</strong> · Sai: <strong>${gt.wrongCount}</strong>
+              </p>
+              ${!gt.passed && gt.failReason ? `<p class="text-xs font-bold text-rose-700 dark:text-rose-300 mt-1.5">${escapeHTML(gt.failReason)}</p>` : ''}
+              ${!gt.passed ? `<p class="text-[11px] text-amber-700 dark:text-amber-300 mt-1">⏰ Buổi học đã được ghi lại vào danh sách <strong>Học bù</strong>.</p>` : ''}
+            </div>
+
+            ${gt.lostMastered.length > 0 ? `
+              <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+                <strong>⚠️ Đòi nợ từ cũ thất bại:</strong> Đã gỡ trạng thái <em>Đã thuộc</em> của: ${gt.lostMastered.map(escapeHTML).join(', ')}.
+              </div>
+            ` : ''}
+
+            ${gt.mistakes.length > 0 ? `
+              <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                <div class="text-xs font-bold text-slate-500">Các câu bị sai để ôn ngay:</div>
+                ${gt.mistakes.map(m => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-slate-600 dark:text-slate-300">${escapeHTML(m.cue)}</span>
+                    <span>
+                      <span class="text-rose-600 line-through mr-2">${escapeHTML(m.got)}</span>
+                      <strong class="text-emerald-700 dark:text-emerald-300">${escapeHTML(m.expected)}</strong>
+                    </span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="flex justify-end gap-2 pt-1">
+              <button onclick="closeGateTest()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Đóng</button>
+              ${!gt.passed ? `
+                <button id="gateRetryBtn" onclick="startActiveGateTest()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white">🔄 Thi lại từ đầu</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Active Running Phase
+      const q = getActiveGateQuestion();
+      if (!q) return;
+      const isPenalty = gt.round === 'penalty';
+      const maxSec = gt.mode === 'hardcore' ? 8 : 12;
+      const timerPct = Math.max(0, Math.round((gt.secLeft / maxSec) * 100));
+      const letters = ['A', 'B', 'C', 'D'];
+      const progressText = isPenalty
+        ? `🔥 Vòng phạt Sạch lỗi (Còn ${gt.penaltyQueue.length} câu)`
+        : `Câu ${gt.pos + 1} / ${gt.questions.length}`;
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${isPenalty ? 'bg-amber-500 text-white' : (gt.mode === 'hardcore' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white')}">
+                ${isPenalty ? '🔥 SẠCH LỖI' : (gt.mode === 'hardcore' ? '💀 ĐỊA NGỤC' : '⚡ NGHIÊM TÚC')}
+              </span>
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">${progressText}</span>
+              ${gt.mode === 'hardcore' ? `<span class="text-xs font-bold text-rose-600">Sai: ${gt.wrongCount}/1</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="gateTimerSec" class="font-mono text-sm font-black ${gt.secLeft <= 4 ? 'text-rose-600 animate-pulse' : 'text-slate-700 dark:text-slate-200'}">${gt.secLeft}s</span>
+              <button onclick="closeGateTest()" title="Thoát bài thi" class="px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="gateTimerBar" class="h-full transition-all duration-500 ${gt.secLeft <= 4 ? 'bg-rose-600' : 'bg-indigo-600'}" style="width: ${timerPct}%"></div>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-500">${escapeHTML(q.prompt)}</span>
+              ${q.isOldDebt ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">⚠️ Đòi nợ Buổi #${q.oldSession}</span>` : ''}
+            </div>
+
+            <div class="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
+              ${escapeHTML(q.cue)}
+            </div>
+            ${q.subCue ? `<div class="text-xs text-slate-500 dark:text-slate-400">${escapeHTML(q.subCue)}</div>` : ''}
+
+            ${q.audioText ? `
+              <div>
+                <button id="gateAudioBtn" onclick="playGateAudio()" ${gt.mode === 'hardcore' && q.audioUsed >= q.maxAudio ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 transition disabled:opacity-40">
+                  ${gt.mode === 'hardcore' && q.audioUsed >= q.maxAudio ? '🔇 Đã dùng hết 1 lượt nghe' : `🔊 Nghe phát âm${gt.mode === 'hardcore' ? ' (1 lần)' : ''}`}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${q.kind === 'mcq' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${q.options.map((opt, idx) => {
+                let cls = 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-slate-800';
+                if (gt.feedback) {
+                  if (idx === q.correctIdx) cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200';
+                  else if (gt.feedback.got === opt) cls = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200';
+                }
+                return `<button onclick="answerGateMCQ(${idx})" ${gt.feedback ? 'disabled' : ''} class="text-left px-4 py-3 rounded-xl border text-sm font-bold transition ${cls}"><span class="text-slate-400 mr-2">${letters[idx]}.</span>${escapeHTML(opt)}</button>`;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="gateTypingInput"
+                value="${escapeHTML(gt.typedValue)}"
+                oninput="if(state.gateTest) state.gateTest.typedValue = this.value"
+                ${gt.feedback ? 'readonly' : ''}
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Gõ chính xác đáp án rồi nhấn Enter..."
+                class="flex-1 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-base font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              ${!gt.feedback ? `<button onclick="submitGateTyping()" class="px-5 py-3 rounded-xl text-sm font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0">Trả lời</button>` : ''}
+            </div>
+          `}
+
+          ${gt.feedback ? `
+            <div class="p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${gt.feedback.ok ? 'bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200' : 'bg-rose-50 border-rose-300 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200'}">
+              <div class="text-xs sm:text-sm font-bold">
+                ${gt.feedback.ok ? '✅ Chính xác!' : `❌ Sai (${escapeHTML(gt.feedback.got)}) — Đáp án đúng: <span class="underline">${escapeHTML(gt.feedback.expected)}</span>`}
+              </div>
+              <button id="gateNextBtn" onclick="nextGateQuestion()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900 shrink-0">
+                Tiếp theo (Enter) →
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (!gt.feedback && q.kind === 'typing') {
+        setTimeout(() => {
+          const inp = document.getElementById('gateTypingInput');
+          if (inp) inp.focus();
+        }, 20);
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -2682,6 +3491,38 @@
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+
+      if (state.gateTest) {
+        if (e.key === 'Escape') {
+          closeGateTest();
+          return;
+        }
+        const gt = state.gateTest;
+        if (gt.phase === 'running') {
+          if (gt.feedback && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            nextGateQuestion();
+            return;
+          }
+          const q = getActiveGateQuestion();
+          if (!gt.feedback && q) {
+            if (q.kind === 'typing' && e.key === 'Enter') {
+              e.preventDefault();
+              submitGateTyping();
+              return;
+            }
+            if (q.kind === 'mcq' && !isTyping && ['1', '2', '3', '4'].includes(e.key)) {
+              const idx = parseInt(e.key, 10) - 1;
+              if (idx < q.options.length) {
+                e.preventDefault();
+                answerGateMCQ(idx);
+                return;
+              }
+            }
+          }
+        }
+        return;
+      }
 
       if (e.key === 'Escape') {
         closeDataMenu();
@@ -2842,6 +3683,7 @@
        --------------------------------------------------------------------- */
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
+      renderGateModeMenu();
       injectDemoDataIfEmpty();
 
       if (state.isDemoMode) {
