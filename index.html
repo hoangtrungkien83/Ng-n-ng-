@@ -312,10 +312,11 @@
             />
           </div>
 
-          <!-- 3 Chip trạng thái nhanh -->
+          <!-- 4 Chip trạng thái nhanh -->
           <div id="statusChips" class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
             <button onclick="setQuickStatusFilter('all')" data-status="all" class="status-chip px-2.5 py-1 rounded-lg transition">Tất cả</button>
             <button onclick="setQuickStatusFilter('pending')" data-status="pending" class="status-chip px-2.5 py-1 rounded-lg transition">Chưa xong</button>
+            <button onclick="setQuickStatusFilter('makeup')" data-status="makeup" class="status-chip px-2.5 py-1 rounded-lg transition">Học bù</button>
             <button onclick="setQuickStatusFilter('done')" data-status="done" class="status-chip px-2.5 py-1 rounded-lg transition">Đã xong</button>
           </div>
 
@@ -584,6 +585,7 @@
        --------------------------------------------------------------------- */
     const STORAGE_KEYS = {
       completedDays: 'lang_nb_completed_days', // { [lessonId]: { completedAt: ISOString } }
+      makeupDays: 'lang_nb_makeup_days',       // { [lessonId]: { markedAt: ISOString, lang } }
       mastered: 'lang_nb_mastered',            // { [vocabKey]: true }
       examHistory: 'lang_nb_exam_history',
       examDrafts: 'lang_nb_exam_drafts_v2',
@@ -616,6 +618,7 @@
       activeLang: 'kr',
       selectedDate: getLocalISODate(),
       completedDays: safeLoadJSON(STORAGE_KEYS.completedDays, {}),
+      makeupDays: safeLoadJSON(STORAGE_KEYS.makeupDays, {}),
       mastered: safeLoadJSON(STORAGE_KEYS.mastered, {}),
       expandedLessons: {}, // { [lessonId]: true }
       lessonSubTabs: {},   // { [lessonId]: 'vocab' | 'grammar' | 'practice' | 'matrix' }
@@ -958,9 +961,59 @@
     }
 
     /* ---------------------------------------------------------------------
-       F. TƯƠNG TÁC TÍCH HOÀN THÀNH NGÀY & THUỘC TỪ VỰNG
+       F. TƯƠNG TÁC TÍCH HOÀN THÀNH NGÀY, HỌC BÙ TRỄ NGÀY & THUỘC TỪ VỰNG
        --------------------------------------------------------------------- */
+    function isLessonOverdue(lesson, todayISO = getLocalISODate()) {
+      return Boolean(!state.completedDays[lesson.id] && lesson.date && lesson.date < todayISO);
+    }
+
+    function isLessonMakeup(lesson, todayISO = getLocalISODate()) {
+      return Boolean(!state.completedDays[lesson.id] && (isLessonOverdue(lesson, todayISO) || state.makeupDays[lesson.id]));
+    }
+
+    function getMakeupLessons(lang, todayISO = getLocalISODate()) {
+      return getNormalizedLessons(lang)
+        .filter(l => isLessonMakeup(l, todayISO))
+        .sort((a, b) => (a.date || '').localeCompare(b.date || '') || ((a.session || 0) - (b.session || 0)));
+    }
+
+    function getLateDaysCount(lesson, todayISO = getLocalISODate()) {
+      if (!lesson.date || lesson.date >= todayISO) return 0;
+      const diff = Math.round((new Date(todayISO + 'T00:00:00') - new Date(lesson.date + 'T00:00:00')) / 86400000);
+      return Math.max(0, diff);
+    }
+
+    function toggleMakeupMark(lessonId, lang) {
+      if (state.completedDays[lessonId]) return;
+      if (state.makeupDays[lessonId]) {
+        delete state.makeupDays[lessonId];
+        showToast('Đã bỏ khỏi danh sách học bù.', 'info');
+      } else {
+        state.makeupDays[lessonId] = { markedAt: new Date().toISOString(), lang };
+        showToast('⏱ Đã ghi lại vào danh sách học bù!', 'info');
+      }
+      safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
+      renderAll();
+    }
+
+    function openMakeupQueue(lang) {
+      state.activeLang = lang;
+      state.examLang = lang;
+      state.page = 1;
+      resetFilters(false);
+      state.filters.status = 'makeup';
+      const queue = getMakeupLessons(lang);
+      if (queue.length > 0) {
+        state.expandedLessons[queue[0].id] = true;
+      }
+      setMainTab('roadmap');
+      populateDynamicFilters();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function toggleDayCompleted(lessonId, lang) {
+      const wasMakeup = Boolean(state.makeupDays[lessonId]);
       if (state.completedDays[lessonId]) {
         delete state.completedDays[lessonId];
         showToast('Đã bỏ đánh dấu hoàn thành buổi học.', 'info');
@@ -969,7 +1022,11 @@
           completedAt: new Date().toISOString(),
           lang
         };
-        showToast('✅ Đã tích hoàn thành và cập nhật thanh tiến độ!', 'success');
+        if (wasMakeup) {
+          delete state.makeupDays[lessonId];
+          safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
+        }
+        showToast(wasMakeup ? '✅ Đã học bù xong và cập nhật tiến độ!' : '✅ Đã tích hoàn thành và cập nhật thanh tiến độ!', 'success');
       }
       safeSaveJSON(STORAGE_KEYS.completedDays, state.completedDays);
       renderAll();
@@ -1022,12 +1079,21 @@
     }
 
     function renderStatusChips() {
+      const makeupCount = getMakeupLessons(state.activeLang).length;
       document.querySelectorAll('.status-chip').forEach(btn => {
-        const active = btn.dataset.status === state.filters.status;
+        const st = btn.dataset.status;
+        if (st === 'makeup') {
+          btn.textContent = makeupCount > 0 ? `Học bù (${makeupCount})` : 'Học bù';
+        }
+        const active = st === state.filters.status;
         btn.className = `status-chip px-2.5 py-1 rounded-lg transition ${
           active
-            ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            ? (st === 'makeup'
+                ? 'bg-amber-500 text-white shadow-sm'
+                : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm')
+            : (st === 'makeup' && makeupCount > 0
+                ? 'text-amber-700 dark:text-amber-300 hover:text-amber-900'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200')
         }`;
       });
       const dot = document.getElementById('filterActiveDot');
@@ -1064,6 +1130,7 @@
       const activeLang = state.activeLang;
       const cfg = LANG_CONFIG[activeLang];
       const st = computeStats(activeLang);
+      const makeupCount = getMakeupLessons(activeLang).length;
 
       if (branchBadge) {
         branchBadge.innerHTML = `
@@ -1073,6 +1140,7 @@
               <div class="flex items-center gap-2">
                 <span class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">${cfg.name}</span>
                 <span class="hidden md:inline text-xs font-semibold ${cfg.accentText}">${cfg.goalTitle}</span>
+                ${makeupCount > 0 ? `<button onclick="openMakeupQueue('${activeLang}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 transition">⏰ Bù ${makeupCount}</button>` : ''}
               </div>
               <div class="flex items-center gap-2 mt-0.5">
                 <div class="w-16 sm:w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -1126,6 +1194,7 @@
         const st = computeStats(lang);
         const lessons = getNormalizedLessons(lang);
         const todayLesson = lessons.find(l => l.date === todayISO) || lessons.find(l => !state.completedDays[l.id]) || lessons[0];
+        const makeupCount = getMakeupLessons(lang, todayISO).length;
 
         return `
           <div onclick="openLanguageBranch('${lang}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-200 flex flex-col justify-between gap-4 relative">
@@ -1139,9 +1208,16 @@
                   <p class="text-xs sm:text-sm font-bold ${cfg.accentText}">${cfg.goalTitle}</p>
                 </div>
               </div>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                Còn ${st.daysLeft} ngày
-              </span>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  Còn ${st.daysLeft} ngày
+                </span>
+                ${makeupCount > 0 ? `
+                  <button onclick="event.stopPropagation(); openMakeupQueue('${lang}')" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 transition">
+                    ⏰ Bù ${makeupCount} buổi
+                  </button>
+                ` : ''}
+              </div>
             </div>
 
             <div class="space-y-2">
@@ -1227,6 +1303,8 @@
 
         const isDone = Boolean(state.completedDays[lesson.id]);
         const isFallback = !exactLesson;
+        const isMakeup = Boolean(state.makeupDays[lesson.id]);
+        const makeupQueue = getMakeupLessons(lang);
 
         return `
           <div class="bg-white dark:bg-slate-900 rounded-2xl border ${isDone ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/10' : 'border-slate-200 dark:border-slate-800'} p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">
@@ -1263,19 +1341,37 @@
                   ✍️ ${lesson.practice.length} bài tập
                 </span>
               </div>
+
+              ${makeupQueue.length > 0 ? `
+                <button onclick="openMakeupQueue('${lang}')" class="mt-3 w-full text-left px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between transition">
+                  <span>⏰ Có ${makeupQueue.length} buổi cần học bù (gần nhất: Buổi #${makeupQueue[0].session})</span>
+                  <span>Học bù →</span>
+                </button>
+              ` : ''}
             </div>
 
             <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-              <button onclick="openLessonInRoadmap('${lang}', '${lesson.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition">
-                📖 Mở bài học
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openLessonInRoadmap('${lang}', '${lesson.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition">
+                  📖 Mở bài
+                </button>
+                ${!isDone && !isLessonOverdue(lesson) ? `
+                  <button onclick="toggleMakeupMark('${lesson.id}', '${lang}')" title="Ghi lại để lần sau vào học bù" class="px-2.5 py-2 rounded-xl text-xs font-semibold transition ${
+                    isMakeup
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                      : 'bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 dark:bg-slate-800 dark:text-slate-300'
+                  }">
+                    ${isMakeup ? '⏱ Đã hẹn bù' : '⏱ Hẹn bù'}
+                  </button>
+                ` : ''}
+              </div>
 
               <button onclick="toggleDayCompleted('${lesson.id}', '${lang}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
                 isDone
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                   : 'bg-white hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-700'
               }">
-                <span>${isDone ? '✅ Đã hoàn thành' : '⬜ Tích xong hôm nay'}</span>
+                <span>${isDone ? '✅ Đã xong' : '✓ Xong'}</span>
               </button>
             </div>
           </div>
@@ -1354,6 +1450,7 @@
         const isDone = Boolean(state.completedDays[lesson.id]);
         if (state.filters.status === 'done' && !isDone) return false;
         if (state.filters.status === 'pending' && isDone) return false;
+        if (state.filters.status === 'makeup' && !isLessonMakeup(lesson)) return false;
 
         if (q) {
           const hay = [
@@ -1411,18 +1508,24 @@
         const isDone = Boolean(state.completedDays[lesson.id]);
         const isToday = lesson.date === todayISO;
         const isExpanded = Boolean(state.expandedLessons[lesson.id]);
+        const isOverdue = isLessonOverdue(lesson, todayISO);
+        const isDeferred = !isDone && Boolean(state.makeupDays[lesson.id]);
+        const isMakeup = isOverdue || isDeferred;
+        const lateDays = isOverdue ? getLateDaysCount(lesson, todayISO) : 0;
 
         return `
           <article id="card-${lesson.id}" class="bg-white dark:bg-slate-900 rounded-2xl border ${
             isDone
               ? 'border-emerald-300/80 dark:border-emerald-800/80'
-              : isToday
-                ? 'border-indigo-400 dark:border-indigo-600 ring-1 ring-indigo-400/30'
-                : 'border-slate-200 dark:border-slate-800'
+              : isMakeup
+                ? 'border-amber-300 dark:border-amber-700/80'
+                : isToday
+                  ? 'border-indigo-400 dark:border-indigo-600 ring-1 ring-indigo-400/30'
+                  : 'border-slate-200 dark:border-slate-800'
           } shadow-sm overflow-hidden transition-all">
 
             <!-- Header Thẻ Buổi Học Tối Giản: Click hàng để mở bài + 1 nút Xong bên phải -->
-            <div onclick="toggleLessonExpand('${lesson.id}')" class="cursor-pointer p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition ${isDone ? 'bg-emerald-50/30 dark:bg-emerald-950/10' : ''}">
+            <div onclick="toggleLessonExpand('${lesson.id}')" class="cursor-pointer p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition ${isDone ? 'bg-emerald-50/30 dark:bg-emerald-950/10' : isMakeup ? 'bg-amber-50/30 dark:bg-amber-950/10' : ''}">
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 <span class="text-slate-400 text-sm font-bold shrink-0 transition-transform ${isExpanded ? 'rotate-90 text-indigo-600' : ''}">›</span>
                 <div class="min-w-0 flex-1">
@@ -1435,6 +1538,11 @@
                         isToday ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                       }">
                         ${isToday ? '📅 Hôm nay · ' : ''}${formatDateVN(lesson.date)}
+                      </span>
+                    ` : ''}
+                    ${isMakeup ? `
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                        ${isOverdue ? `⏰ Trễ ${lateDays} ngày · Học bù` : '⏱ Hẹn học bù'}
                       </span>
                     ` : ''}
                     ${lesson.vocab.length > 0 ? `<span class="text-[11px] text-slate-400">${lesson.vocab.length} từ</span>` : ''}
@@ -1451,9 +1559,11 @@
                 class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   isDone
                     ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                    : isMakeup
+                      ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                 }">
-                ${isDone ? '✅ Đã xong' : '✓ Xong'}
+                ${isDone ? '✅ Đã xong' : (isMakeup ? '✓ Học bù' : '✓ Xong')}
               </button>
             </div>
 
@@ -1483,6 +1593,10 @@
         activeSub = tabs[0].key;
       }
 
+      const isDone = Boolean(state.completedDays[lesson.id]);
+      const isOverdue = isLessonOverdue(lesson);
+      const isDeferred = !isDone && Boolean(state.makeupDays[lesson.id]);
+
       const subTabBar = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -1494,7 +1608,18 @@
               }">${t.label}</button>
             `).join('')}
           </div>
-          ${lesson.summary ? `<span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline truncate max-w-md">${escapeHTML(lesson.summary)}</span>` : ''}
+          <div class="flex items-center gap-2">
+            ${!isDone && !isOverdue ? `
+              <button onclick="toggleMakeupMark('${lesson.id}', '${lang}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                isDeferred
+                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
+                  : 'bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 dark:bg-slate-800 dark:text-slate-300'
+              }">
+                ${isDeferred ? '⏱ Đã hẹn học bù' : '⏱ Hẹn học bù'}
+              </button>
+            ` : ''}
+            ${lesson.summary ? `<span class="text-xs text-slate-500 dark:text-slate-400 hidden lg:inline truncate max-w-sm">${escapeHTML(lesson.summary)}</span>` : ''}
+          </div>
         </div>
       `;
 
@@ -2454,6 +2579,7 @@
         exportedAt: new Date().toISOString(),
         data: {
           [STORAGE_KEYS.completedDays]: state.completedDays,
+          [STORAGE_KEYS.makeupDays]: state.makeupDays,
           [STORAGE_KEYS.mastered]: state.mastered,
           [STORAGE_KEYS.examHistory]: safeLoadJSON(STORAGE_KEYS.examHistory, {}),
           [STORAGE_KEYS.examDrafts]: safeLoadJSON(STORAGE_KEYS.examDrafts, {}),
@@ -2491,6 +2617,10 @@
               if (data[STORAGE_KEYS.completedDays]) {
                 state.completedDays = data[STORAGE_KEYS.completedDays];
                 safeSaveJSON(STORAGE_KEYS.completedDays, state.completedDays);
+              }
+              if (data[STORAGE_KEYS.makeupDays]) {
+                state.makeupDays = data[STORAGE_KEYS.makeupDays];
+                safeSaveJSON(STORAGE_KEYS.makeupDays, state.makeupDays);
               }
               if (data[STORAGE_KEYS.mastered]) {
                 state.mastered = data[STORAGE_KEYS.mastered];
